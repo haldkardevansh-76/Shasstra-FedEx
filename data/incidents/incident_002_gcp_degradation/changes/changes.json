@@ -1,0 +1,11 @@
+[
+  {
+    "id": "ch101",
+    "type": "infra",
+    "description": "Increased traffic: Black Friday campaign started, 4x expected load",
+    "timestamp": "2026-12-18T13:00:00",
+    "author": "marketing",
+    "diff": "",
+    "files": []
+  }
+]

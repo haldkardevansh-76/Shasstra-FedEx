@@ -1,0 +1,39 @@
+name: gcp-degradation
+domain: gcp
+trigger_keywords:
+  - "cloudrun"
+  - "gcp"
+  - "quota"
+  - "503"
+  - "exceeded"
+  - "concurrency"
+  - "region"
+  - "project"
+  - "vm"
+  - "gcs"
+hypotheses:
+  - id: H1
+    statement: "GCP service quota or limit exceeded"
+    check: "correlate QUOTA_EXCEEDED errors with concurrency metrics and recent traffic changes"
+  - id: H2
+    statement: "GCP regional outage or degradation"
+    check: "check GCP status page for affected region, correlate with service location"
+  - id: H3
+    statement: "Misconfigured GCP resource (wrong region, missing IAM, wrong instance type)"
+    check: "check recent infra changes and resource configuration diffs"
+evidence_sources:
+  - "logs"
+  - "metrics"
+  - "changes"
+  - "past_incidents"
+diagnosis_patterns:
+  - "Check GCP service health for the affected region"
+  - "Correlate quota errors with traffic volume changes"
+  - "Examine recent infra/config changes to the affected GCP service"
+  - "Check if the issue is regional or project-wide"
+remediation_types:
+  - "infra_change"
+  - "config_change"
+  - "escalate"
+severity_bias: critical
+notes: "GCP issues can be quota, regional outage, or misconfiguration. Always check the GCP status page first."

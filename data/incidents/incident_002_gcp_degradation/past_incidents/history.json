@@ -1,0 +1,13 @@
+[
+  {
+    "id": "pi101",
+    "title": "Cloud Run quota exhaustion during promo",
+    "resolved_at": "2026-11-20T18:00:00Z",
+    "root_cause": "Promo traffic exceeded default Cloud Run concurrency quota",
+    "resolution": "Requested quota increase to 5000, added autoscaling buffer",
+    "related_components": [
+      "cloudrun",
+      "api-gateway"
+    ]
+  }
+]

@@ -1,0 +1,40 @@
+name: pipeline-failure
+domain: pipeline
+trigger_keywords:
+  - "pipeline"
+  - "dataproc"
+  - "stalled"
+  - "failed"
+  - "load_orders"
+  - "extract"
+  - "transform"
+  - "schedule"
+hypotheses:
+  - id: H1
+    statement: "Pipeline step failed due to upstream data source change"
+    check: "correlate pipeline failure with recent changes to source schema or data contract"
+  - id: H2
+    statement: "Pipeline missed its scheduled run (scheduler failure)"
+    check: "check pipeline run history for gaps in scheduled execution"
+  - id: H3
+    statement: "Resource exhaustion caused pipeline stall (CPU/memory/disk)"
+    check: "check dataproc cluster metrics around failure timestamp"
+  - id: H4
+    statement: "Dependency service unavailable during pipeline run"
+    check: "check logs for connection refused or timeout errors in pipeline steps"
+evidence_sources:
+  - "pipeline_runs"
+  - "logs"
+  - "changes"
+  - "metrics"
+diagnosis_patterns:
+  - "Correlate pipeline failure timestamp with most recent schema or config change"
+  - "Check if pipeline was running successfully before the failure"
+  - "Examine step-level errors to identify the exact failing operation"
+  - "Check for resource saturation metrics (CPU, memory, disk I/O)"
+remediation_types:
+  - "code_change"
+  - "config_change"
+  - "data_correction"
+severity_bias: elevated
+notes: "Pipeline failures are the most common incident class. Always check step-level errors first."

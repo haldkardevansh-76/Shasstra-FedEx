@@ -1,0 +1,2 @@
+{"id": "a201", "source": "gcp-iam", "severity": "critical", "message": "Service account 'etl-runner@company.iam' credential expired, 401 on all GCS reads", "timestamp": "2026-12-18T14:05:00", "resource": "gcs:etl-bucket"}
+{"id": "a202", "source": "dataproc", "severity": "high", "message": "Pipeline etl_daily failed: GCS ACCESS_DENIED (401)", "timestamp": "2026-12-18T14:06:00", "resource": "dataproc:etl_daily"}

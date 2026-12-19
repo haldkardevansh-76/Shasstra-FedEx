@@ -1,0 +1,38 @@
+name: auth-permission
+domain: auth
+trigger_keywords:
+  - "401"
+  - "403"
+  - "unauthorized"
+  - "permission"
+  - "iam"
+  - "credential"
+  - "expired"
+  - "token"
+  - "access denied"
+  - "service account"
+hypotheses:
+  - id: H1
+    statement: "Service account or API credential expired"
+    check: "correlate 401/403 errors with credential rotation history and expiration dates"
+  - id: H2
+    statement: "IAM policy change revoked required permissions"
+    check: "check recent IAM policy changes and compare against required permissions"
+  - id: H3
+    statement: "Network/VPC firewall rule blocking service communication"
+    check: "check VPC flow logs and firewall rule changes around failure timestamp"
+evidence_sources:
+  - "logs"
+  - "changes"
+  - "past_incidents"
+diagnosis_patterns:
+  - "Check credential expiration dates against failure timestamp"
+  - "Examine IAM policy audit logs for recent changes"
+  - "Check if the affected service uses rotating credentials"
+  - "Look for past incidents with similar auth/permission patterns"
+remediation_types:
+  - "infra_change"
+  - "config_change"
+  - "escalate"
+severity_bias: critical
+notes: "Auth issues block all downstream work. Always check credential expiry first."

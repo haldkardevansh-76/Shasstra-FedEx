@@ -1,0 +1,17 @@
+# Dependencies
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+venv/
+.venv/
+
+# Output files
+output/
+
+# Secrets/API keys
+.env
+*.key
+
+# GitHub auth (optional - keep if you want to preserve tokens)
+# .netrc

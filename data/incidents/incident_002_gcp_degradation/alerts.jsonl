@@ -1,0 +1,3 @@
+{"id": "a101", "source": "gcp-cloudrun", "severity": "critical", "message": "Cloud Run service 'api-gateway' returning 503: QUOTA_EXCEEDED", "timestamp": "2026-12-18T14:15:00", "resource": "cloudrun:api-gateway"}
+{"id": "a102", "source": "gcp-monitoring", "severity": "high", "message": "Cloud Run concurrency at 98% of quota (1000/1000)", "timestamp": "2026-12-18T14:14:00", "resource": "cloudrun:api-gateway"}
+{"id": "a103", "source": "app", "severity": "high", "message": "Web app error rate spiked to 34% (threshold 5%)", "timestamp": "2026-12-18T14:20:00", "resource": "web-app"}

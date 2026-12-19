@@ -1,0 +1,4 @@
+2026-12-18T14:08:00 ERROR dataproc [orders_daily] Step 'load_orders' failed: column 'customer_email' not found in source schema. Expected VARCHAR, got INT.
+2026-12-18T14:09:00 ERROR dataproc [orders_daily] Step 'transform' skipped due to upstream failure.
+2026-12-18T14:30:00 WARN bigquery [sales_kpi] Last refresh at 2026-12-18T13:30:00, expected 2026-12-18T14:00:00. Data is stale.
+2026-12-18T14:38:00 ERROR bigquery [sales_kpi] Query exceeded 300s limit, job cancelled.

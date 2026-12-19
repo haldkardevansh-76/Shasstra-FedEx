@@ -1,0 +1,36 @@
+{
+  "metrics": [
+    {
+      "timestamp": "2026-12-18T14:00:00",
+      "value": 240,
+      "metric": "cloudrun_concurrent_instances",
+      "labels": {
+        "service": "api-gateway"
+      }
+    },
+    {
+      "timestamp": "2026-12-18T14:14:00",
+      "value": 1000,
+      "metric": "cloudrun_concurrent_instances",
+      "labels": {
+        "service": "api-gateway"
+      }
+    },
+    {
+      "timestamp": "2026-12-18T14:14:00",
+      "value": 1000,
+      "metric": "cloudrun_quota_limit",
+      "labels": {
+        "service": "api-gateway"
+      }
+    },
+    {
+      "timestamp": "2026-12-18T14:20:00",
+      "value": 34.0,
+      "metric": "error_rate_pct",
+      "labels": {
+        "service": "web-app"
+      }
+    }
+  ]
+}

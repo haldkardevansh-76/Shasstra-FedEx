@@ -1,0 +1,12 @@
+{
+  "metrics": [
+    {
+      "timestamp": "2026-12-18T14:05:00",
+      "value": 401,
+      "metric": "gcs_http_status",
+      "labels": {
+        "service": "etl-runner"
+      }
+    }
+  ]
+}

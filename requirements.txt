@@ -1,0 +1,16 @@
+flask>=2.3
+dataclasses-json>=0.6.0
+google-cloud-logging>=2.15.0
+google-cloud-monitoring>=2.13.0
+
+# LLM backends
+anthropic
+openai
+google-genai
+httpx
+
+# Optional: GCP
+google-auth
+
+# Optional: local LLM via Ollama
+# ollama

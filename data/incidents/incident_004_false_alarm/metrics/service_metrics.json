@@ -1,0 +1,28 @@
+{
+  "metrics": [
+    {
+      "timestamp": "2026-12-18T14:04:00",
+      "value": 450,
+      "metric": "latency_p99_ms",
+      "labels": {
+        "service": "orders"
+      }
+    },
+    {
+      "timestamp": "2026-12-18T14:05:00",
+      "value": 1200,
+      "metric": "latency_p99_ms",
+      "labels": {
+        "service": "orders"
+      }
+    },
+    {
+      "timestamp": "2026-12-18T14:06:00",
+      "value": 480,
+      "metric": "latency_p99_ms",
+      "labels": {
+        "service": "orders"
+      }
+    }
+  ]
+}

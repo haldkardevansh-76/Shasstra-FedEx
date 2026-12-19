@@ -1,0 +1,13 @@
+[
+  {
+    "id": "ch201",
+    "type": "auth",
+    "description": "Service account etl-runner key rotated, new key not yet deployed to all runners",
+    "timestamp": "2026-11-18T14:00:00",
+    "author": "security-team",
+    "diff": "",
+    "files": [
+      "infra/iam/service-accounts/etl-runner.json"
+    ]
+  }
+]

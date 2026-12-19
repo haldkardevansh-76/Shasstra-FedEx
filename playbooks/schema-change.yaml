@@ -1,0 +1,37 @@
+name: schema-change
+domain: schema
+trigger_keywords:
+  - "schema"
+  - "column"
+  - "rename"
+  - "drop"
+  - "type change"
+  - "contract"
+  - "mismatch"
+  - "not found"
+hypotheses:
+  - id: H1
+    statement: "Schema migration changed column name or type without updating downstream consumers"
+    check: "correlate schema changes with pipeline failures and query errors"
+  - id: H2
+    statement: "New data contract not validated before deployment"
+    check: "check if schema contract tests exist and when they last passed"
+  - id: H3
+    statement: "Multiple schema versions coexisting causing type conflicts"
+    check: "check for versioned schema definitions and migration history"
+evidence_sources:
+  - "changes"
+  - "pipeline_runs"
+  - "logs"
+  - "past_incidents"
+diagnosis_patterns:
+  - "Find the exact schema migration that changed the failing column"
+  - "Trace which downstream tables/dashboards depend on the changed column"
+  - "Check if the change was a rename, type cast, or drop"
+  - "Look for past incidents with similar schema-change patterns"
+remediation_types:
+  - "code_change"
+  - "data_correction"
+  - "config_change"
+severity_bias: elevated
+notes: "Schema changes are a top cause of cascading pipeline failures. Always trace the full dependency chain."

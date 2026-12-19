@@ -1,0 +1,1 @@
+{"id": "a301", "source": "monitoring", "severity": "low", "message": "Latency p99 briefly spiked to 1200ms (threshold 1000ms) for 12s", "timestamp": "2026-12-18T14:05:00", "resource": "api:orders"}

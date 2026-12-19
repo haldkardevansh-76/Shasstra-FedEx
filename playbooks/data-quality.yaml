@@ -1,0 +1,35 @@
+name: data-quality
+domain: data_quality
+trigger_keywords:
+  - "null"
+  - "duplicate"
+  - "out of range"
+  - "unexpected"
+  - "data quality"
+  - "source data"
+  - "anomaly"
+  - "missing value"
+hypotheses:
+  - id: H1
+    statement: "Source data contains unexpected nulls or missing values"
+    check: "check source data partition for null ratios and schema validation failures"
+  - id: H2
+    statement: "Upstream source sent duplicate or malformed records"
+    check: "check source data for duplicate keys and format violations"
+  - id: H3
+    statement: "Data type overflow or out-of-range values in source"
+    check: "check source data for values exceeding column type bounds"
+evidence_sources:
+  - "logs"
+  - "metrics"
+  - "pipeline_runs"
+diagnosis_patterns:
+  - "Check source data partition for null ratios around failure time"
+  - "Compare source data schema against expected contract"
+  - "Look for data quality monitoring alerts in the same time window"
+remediation_types:
+  - "data_correction"
+  - "code_change"
+  - "wait"
+severity_bias: normal
+notes: "Data quality issues often stem from upstream source changes. Check the source, not the consumer."

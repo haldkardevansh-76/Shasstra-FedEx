@@ -1,0 +1,3 @@
+2026-12-18T14:15:00 ERROR cloudrun [api-gateway] 503 QUOTA_EXCEEDED: maximum concurrent instances reached
+2026-12-18T14:16:00 WARN cloudrun [api-gateway] Scaling down: 1000 instances, quota limit reached
+2026-12-18T14:20:00 ERROR web-app [frontend] Fetch failed: 503 from /api/orders (retry 3/3 exhausted)

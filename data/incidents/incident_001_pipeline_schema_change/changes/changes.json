@@ -1,0 +1,24 @@
+[
+  {
+    "id": "ch001",
+    "type": "schema",
+    "description": "Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type to INT (foreign key)",
+    "timestamp": "2026-12-18T14:05:00",
+    "author": "dev-team@company.com",
+    "diff": "ALTER TABLE orders ALTER customer_email TYPE INT; ALTER TABLE orders RENAME customer_email TO user_email;",
+    "files": [
+      "migrations/20261218_001_renmail.sql"
+    ]
+  },
+  {
+    "id": "ch002",
+    "type": "deploy",
+    "description": "Deployed order-service v2.4.1 with new email validation",
+    "timestamp": "2026-12-18T14:03:00",
+    "author": "ci@company.com",
+    "diff": "",
+    "files": [
+      "order-service/src/email.py"
+    ]
+  }
+]

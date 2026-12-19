@@ -1,0 +1,174 @@
+"""
+Main entry point: python -m src.run <incident_bundle_path> [--level 1|2] [--json] [--html]
+"""
+
+from __future__ import annotations
+import sys
+import os
+import json
+import argparse
+
+from src.data.schemas import IncidentBundle
+from src.agent.playbooks import load_playbooks
+from src.agent.trace import ReasoningTrace
+from src.stages.observe import observe
+from src.stages.investigate import investigate
+from src.stages.diagnose import diagnose
+from src.stages.recommend import recommend
+from src.stages.package import build_package
+from src.output.json_package import save as save_json
+from src.output.html_report import save as save_html
+from src.guardrails.readonly import ReadOnlyGuard, InjectionGuard, mask_secrets
+from src.agent.llm import get_llm
+
+def run(incident_path: str, level: int = 1, output_dir: str = "output",
+        llm_backend: str = "ollama", verbose: bool = True) -> str:
+    """Run the full investigation pipeline. Returns path to JSON output."""
+
+    # ── Load incident bundle ──
+    if verbose:
+        print(f"📂 Loading incident bundle: {incident_path}")
+    bundle = IncidentBundle.from_directory(incident_path)
+    bundle_id = os.path.basename(os.path.normpath(incident_path))
+    trace = ReasoningTrace(incident_id=bundle_id)
+
+    # ── Load playbooks ──
+    pb_dir = os.path.join(os.path.dirname(__file__), "..", "..", "playbooks")
+    playbooks = load_playbooks(pb_dir)
+    if verbose:
+        print(f"📚 Playbooks loaded: {len(playbooks.playbooks)} specific + 1 fallback")
+
+    # ── Guards ──
+    ro_guard = ReadOnlyGuard()
+    inj_guard = InjectionGuard()
+
+    # Check all text data for injection attempts
+    for alert in bundle.alerts:
+        inj_guard.check_text(alert.message, source=f"alert:{alert.id}")
+    for log in bundle.logs[:100]:
+        inj_guard.check_text(log.message, source=f"log:{log.source}")
+    for ch in bundle.changes:
+        inj_guard.check_text(ch.description, source=f"change:{ch.id}")
+    if not inj_guard.clean:
+        if verbose:
+            print(f"🚨 {len(inj_guard.flags)} potential injection flags detected:")
+            for flag in inj_guard.flags[:5]:
+                print(f"   {flag}")
+
+    # ── Stage 1: Observe & Detect ──
+    if verbose:
+        print("🔍 Stage 1: Observe & Detect...")
+    obs = observe(bundle, playbooks)
+    trace.record("observe", "decision", f"Domain={obs.domain.value} Severity={obs.severity.value} Playbook={obs.matched_playbook}")
+
+    if obs.false_alarm:
+        if verbose:
+            print(f"False alarm: {obs.false_alarm_reason}")
+        pkg = build_package(bundle_id, obs, None, None, None, trace)
+        trace.finish()
+        out = save_json(pkg, os.path.join(output_dir, f"{bundle_id}.json"))
+        html_path = save_html(pkg, os.path.join(output_dir, f"{bundle_id}.html"), trace.to_dict())
+        trace_path = os.path.join(output_dir, f"{bundle_id}_trace.json")
+        trace.save(trace_path)
+        if verbose:
+            print(f"   HTML: {html_path}")
+        print(f"\nOpening Approval Package in browser for Human Gate...")
+        import webbrowser
+        abs_html_path = os.path.abspath(html_path)
+        webbrowser.open(f"file://{abs_html_path}")
+        return html_path
+
+    # ── Get matched playbook ──
+    playbook = playbooks.generic_fallback
+    for pb in playbooks.playbooks:
+        if pb.name == obs.matched_playbook:
+            playbook = pb
+            break
+
+    # ── LLM (optional, for deeper reasoning) ──
+    llm = None
+    try:
+        llm = get_llm(llm_backend)
+        if verbose:
+            print(f"🧠 LLM backend: {llm.name}")
+    except Exception as e:
+        if verbose:
+            print(f"⚠️ LLM unavailable ({e}), running rule-based only")
+
+    # ── Stage 2: Investigate ──
+    if verbose:
+        print("🔬 Stage 2: Investigate...")
+    inv = investigate(bundle, playbook, llm, trace)
+    trace.record("investigate", "decision", f"{len(inv.hypotheses)} hypotheses, {len(inv.evidence)} evidence items")
+
+    # ── Stage 3: Diagnose (RCA) ──
+    if verbose:
+        print("🎯 Stage 3: Diagnose (RCA)...")
+    diag = diagnose(bundle, obs, inv, playbook, llm, trace)
+    rc = diag.root_cause
+    if verbose:
+        print(f"   Root cause: {rc.statement[:120]}")
+        print(f"   Confidence: {rc.confidence:.0%}")
+
+    # ── Loop-back check ──
+    if diag.loop_back_needed and level >= 2:
+        if verbose:
+            print(f"🔄 Loop-back: {diag.loop_back_reason[:100]}")
+
+    # ── Stage 4: Recommend (Level 2 only) ──
+    rec = None
+    if level >= 2:
+        if verbose:
+            print("💡 Stage 4: Recommend Remediation...")
+        rec = recommend(bundle, obs, diag, playbook, trace)
+        if verbose:
+            print(f"   Action: {rec.action_type} → {rec.target[:80]}")
+            print(f"   Status: {rec.status}")
+
+    # ── Stage 5: Package ──
+    if verbose:
+        print("📦 Stage 5: Build Approval Package...")
+    pkg = build_package(bundle_id, obs, inv, diag, rec, trace)
+    trace.finish()
+
+    # ── Write outputs ──
+    trace_dict = trace.to_dict()
+    json_path = save_json(pkg, os.path.join(output_dir, f"{bundle_id}.json"), trace_dict)
+    html_path = save_html(pkg, os.path.join(output_dir, f"{bundle_id}.html"), trace_dict)
+    trace_path = os.path.join(output_dir, f"{bundle_id}_trace.json")
+    trace.save(trace_path)
+
+    if verbose:
+        print(f"\n✅ Done in {trace.duration_seconds:.1f}s")
+        print(f"   JSON: {json_path}")
+        print(f"   HTML: {html_path}")
+        print(f"   Trace: {trace_path}")
+        print(f"   Tool calls: {trace.total_tool_calls} | LLM calls: {trace.total_llm_calls}")
+        print(f"   Tokens: {trace.total_tokens_in} in / {trace.total_tokens_out} out")
+        
+        # ── AUTO-OPEN HTML VIEW (Hackathon Requirement) ──
+        print(f"\nOpening Approval Package in browser for Human Gate...")
+        import webbrowser
+        abs_html_path = os.path.abspath(html_path)
+        webbrowser.open(f"file://{abs_html_path}")
+
+    return json_path
+
+def main():
+    parser = argparse.ArgumentParser(description="Shasstra FedeX — Self-Healing Platform")
+    parser.add_argument("incident", help="Path to incident bundle directory")
+    parser.add_argument("--level", type=int, default=1, choices=[1, 2], help="Outcome level (1=diagnose, 2=full)")
+    parser.add_argument("--output", default="output", help="Output directory")
+    parser.add_argument("--llm", default="gemini", choices=["ollama", "claude", "openai", "gemini"], help="LLM backend")
+    parser.add_argument("--quiet", action="store_true", help="Suppress progress output")
+    args = parser.parse_args()
+
+    if not os.path.isdir(args.incident):
+        print(f"❌ Not an incident directory: {args.incident}")
+        sys.exit(1)
+
+    run(args.incident, level=args.level, output_dir=args.output,
+        llm_backend=args.llm, verbose=not args.quiet)
+
+if __name__ == "__main__":
+    main()

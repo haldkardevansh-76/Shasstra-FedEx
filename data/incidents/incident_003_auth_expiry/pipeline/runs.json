@@ -1,0 +1,17 @@
+[
+  {
+    "id": "pr201",
+    "name": "etl_daily",
+    "status": "failed",
+    "started_at": "2026-12-18T14:05:00",
+    "finished_at": "2026-12-18T14:06:00",
+    "steps": [
+      {
+        "name": "load_gcs",
+        "status": "failed",
+        "error": "GCS 401 Unauthorized"
+      }
+    ],
+    "error": "Credential expired"
+  }
+]

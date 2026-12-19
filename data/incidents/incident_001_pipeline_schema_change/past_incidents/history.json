@@ -1,0 +1,25 @@
+[
+  {
+    "id": "pi001",
+    "title": "Schema migration broke downstream pipelines",
+    "resolved_at": "2026-11-02T09:00:00Z",
+    "root_cause": "Column rename in source table not propagated to downstream consumers",
+    "resolution": "Added schema contract check before pipeline runs",
+    "related_components": [
+      "dataproc",
+      "orders_daily",
+      "bigquery"
+    ]
+  },
+  {
+    "id": "pi002",
+    "title": "Query timeout on sales dashboard",
+    "resolved_at": "2026-10-15T14:00:00Z",
+    "root_cause": "Unindexed column in WHERE clause",
+    "resolution": "Added BigQuery index on the filtered column",
+    "related_components": [
+      "bigquery",
+      "sales_kpi"
+    ]
+  }
+]

@@ -1,0 +1,2 @@
+2026-12-18T14:05:00 ERROR gcs [etl-runner] 401 Unauthorized: OAuth token expired at 2026-11-11T14:00:00, last refreshed 36 days ago
+2026-12-18T14:06:00 ERROR dataproc [etl_daily] Step 'load_gcs' failed: GCS ACCESS_DENIED (401) on gs://etl-bucket/raw/orders/

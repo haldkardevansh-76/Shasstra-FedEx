@@ -1,0 +1,47 @@
+[
+  {
+    "id": "pr001",
+    "name": "orders_daily",
+    "status": "failed",
+    "started_at": "2026-12-18T14:08:00",
+    "finished_at": "2026-12-18T14:10:00",
+    "steps": [
+      {
+        "name": "extract",
+        "status": "success"
+      },
+      {
+        "name": "load_orders",
+        "status": "failed",
+        "error": "column 'customer_email' not found"
+      },
+      {
+        "name": "transform",
+        "status": "skipped"
+      }
+    ],
+    "error": "Schema mismatch: customer_email type changed from VARCHAR to INT"
+  },
+  {
+    "id": "pr002",
+    "name": "orders_daily",
+    "status": "success",
+    "started_at": "2026-12-17T14:40:00",
+    "finished_at": "2026-12-17T14:42:00",
+    "steps": [
+      {
+        "name": "extract",
+        "status": "success"
+      },
+      {
+        "name": "load_orders",
+        "status": "success"
+      },
+      {
+        "name": "transform",
+        "status": "success"
+      }
+    ],
+    "error": null
+  }
+]
