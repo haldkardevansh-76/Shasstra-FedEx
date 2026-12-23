@@ -119,6 +119,7 @@ tests/                10 offline tests (diagnosis, false alarm, guardrails, gate
 - The recommendation is a proposal for a human to implement after approval; the
   agent deliberately cannot apply it.
 
-## Team
+## Team SONIC
 
-<!-- TODO: team name and members before submission -->
+- Devansh Haldkar
+- Aditya Gupta
