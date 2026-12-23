@@ -1,0 +1,291 @@
+{
+  "incident_id": "incident_001_pipeline_schema_change",
+  "incident_summary": "3 alerts, 3 error logs, 1 failed pipelines; last change: Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type t",
+  "domain": "schema",
+  "severity": "critical",
+  "first_affected_component": "dataproc:orders_daily",
+  "false_alarm": false,
+  "hypotheses": [
+    {
+      "id": "1a22e369",
+      "statement": "Schema migration changed column name or type without updating downstream consumers",
+      "status": "confirmed",
+      "evidence_for": [
+        "[alert:dataproc] [critical] Pipeline orders_daily failed: schema mismatch on column 'customer_email'",
+        "[alert:dataproc] [high] Downstream dashboard sales_kpi showing stale data (last updated 2h ago)",
+        "[alert:bigquery] [medium] Query timeout on sales_kpi dashboard: EXPIRED job timeout",
+        "[log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Step 'load_orders' failed: column 'customer_email' not found in source schema. Expected VARCHAR, got INT.",
+        "[log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Step 'transform' skipped due to upstream failure."
+      ],
+      "evidence_against": [],
+      "confidence": 0.9
+    },
+    {
+      "id": "77da028b",
+      "statement": "New data contract not validated before deployment",
+      "status": "pending",
+      "evidence_for": [
+        "[alert:dataproc] [critical] Pipeline orders_daily failed: schema mismatch on column 'customer_email'",
+        "[log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Step 'load_orders' failed: column 'customer_email' not found in source schema. Expected VARCHAR, got INT.",
+        "[log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Step 'transform' skipped due to upstream failure.",
+        "[log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Query exceeded 300s limit, job cancelled.",
+        "[change:ch001] [schema] Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type to INT (foreign key)"
+      ],
+      "evidence_against": [],
+      "confidence": 0.14
+    },
+    {
+      "id": "94b9a961",
+      "statement": "Multiple schema versions coexisting causing type conflicts",
+      "status": "pending",
+      "evidence_for": [
+        "[alert:dataproc] [critical] Pipeline orders_daily failed: schema mismatch on column 'customer_email'",
+        "[log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Step 'load_orders' failed: column 'customer_email' not found in source schema. Expected VARCHAR, got INT.",
+        "[log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Step 'transform' skipped due to upstream failure.",
+        "[log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Query exceeded 300s limit, job cancelled.",
+        "[change:ch001] [schema] Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type to INT (foreign key)"
+      ],
+      "evidence_against": [],
+      "confidence": 0.2
+    }
+  ],
+  "timeline": [
+    "2026-12-18T14:03:00 [change] [deploy] Deployed order-service v2.4.1 with new email validation",
+    "2026-12-18T14:05:00 [change] [schema] Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type to INT (foreign key)",
+    "2026-12-18T14:08:00 [log] [ERROR] Step 'load_orders' failed: column 'customer_email' not found in source schema. Expected VARCHAR, got INT.",
+    "2026-12-18T14:08:00 [pipeline] [failed] orders_daily: Schema mismatch: customer_email type changed from VARCHAR to INT",
+    "2026-12-18T14:09:00 [log] [ERROR] Step 'transform' skipped due to upstream failure.",
+    "2026-12-18T14:10:00 [alert] [critical] Pipeline orders_daily failed: schema mismatch on column 'customer_email' (dataproc)",
+    "2026-12-18T14:30:00 [log] [WARN] Last refresh at 2026-12-18T13:30:00, expected 2026-12-18T14:00:00. Data is stale.",
+    "2026-12-18T14:35:00 [alert] [high] Downstream dashboard sales_kpi showing stale data (last updated 2h ago) (dataproc)",
+    "2026-12-18T14:38:00 [log] [ERROR] Query exceeded 300s limit, job cancelled.",
+    "2026-12-18T14:40:00 [alert] [medium] Query timeout on sales_kpi dashboard: EXPIRED job timeout (bigquery)"
+  ],
+  "blast_radius": [
+    "data/incidents/incident_001_pipeline_schema_change/logs/service.log",
+    "extract",
+    "load_orders",
+    "orders_daily",
+    "pipeline_success_rate",
+    "transform"
+  ],
+  "root_cause": {
+    "statement": "Schema migration changed column name or type without updating downstream consumers",
+    "causal_chain": [
+      "Trigger: 2026-12-18T14:03:00 [change] [deploy] Deployed order-service v2.4.1 with new email validation",
+      "Evidence: [critical] Pipeline orders_daily failed: schema mismatch on column 'customer_email'",
+      "Evidence: [high] Downstream dashboard sales_kpi showing stale data (last updated 2h ago)",
+      "Evidence: [medium] Query timeout on sales_kpi dashboard: EXPIRED job timeout",
+      "Confirmed: Schema migration changed column name or type without updating downstream consumers"
+    ],
+    "confidence": 0.8,
+    "symptom": "3 alerts, 3 error logs, 1 failed pipelines; last change: Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type t",
+    "underlying_cause": "Likely trigger (2026-12-18T14:05:00): [schema] Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type to INT (foreign key) That change precedes the failure symptoms and matches the confirmed hypothesis.",
+    "evidence": [
+      {
+        "source": "past_incident:pi001",
+        "summary": "[Schema migration broke downstream pipelines] Cause: Column rename in source table not propagated to downstream consumers",
+        "raw": "{'id': 'pi001', 'title': 'Schema migration broke downstream pipelines', 'resolved': '2026-11-02T09:00:00Z', 'cause': 'Column rename in source table not propagated to downstream consumers', 'resolution': 'Added schema contract check before pipeline runs', 'components': ['dataproc', 'orders_daily', 'bigquery']}",
+        "timestamp": "2026-11-02T09:00:00Z"
+      },
+      {
+        "source": "alert:dataproc",
+        "summary": "[critical] Pipeline orders_daily failed: schema mismatch on column 'customer_email'",
+        "raw": "{'id': 'a001', 'source': 'dataproc', 'severity': 'critical', 'message': \"Pipeline orders_daily failed: schema mismatch on column 'customer_email'\", 'timestamp': '2026-12-18T14:10:00', 'resource': 'dataproc:orders_daily'}",
+        "timestamp": "2026-12-18T14:10:00"
+      },
+      {
+        "source": "log:data/incidents/incident_001_pipeline_schema_change/logs/service.log",
+        "summary": "[ERROR] Step 'load_orders' failed: column 'customer_email' not found in source schema. Expected VARCHAR, got INT.",
+        "raw": "{'ts': '2026-12-18T14:08:00', 'level': 'ERROR', 'msg': \"Step 'load_orders' failed: column 'customer_email' not found in source schema. Expected VARCHAR, got INT.\", 'src': 'data/incidents/incident_001_pipeline_schema_change/logs/service.log'}",
+        "timestamp": "2026-12-18T14:08:00"
+      },
+      {
+        "source": "change:ch001",
+        "summary": "[schema] Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type to INT (foreign key)",
+        "raw": "{'id': 'ch001', 'type': 'schema', 'desc': 'Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type to INT (foreign key)', 'ts': '2026-12-18T14:05:00', 'author': 'dev-team@company.com', 'files': ['migrations/20261218_001_renmail.sql']}",
+        "timestamp": "2026-12-18T14:05:00"
+      },
+      {
+        "source": "pipeline:orders_daily",
+        "summary": "[failed] orders_daily: Schema mismatch: customer_email type changed from VARCHAR to INT",
+        "raw": "{'id': 'pr001', 'name': 'orders_daily', 'status': 'failed', 'started': '2026-12-18T14:08:00', 'finished': '2026-12-18T14:10:00', 'error': 'Schema mismatch: customer_email type changed from VARCHAR to INT', 'steps': [{'name': 'extract', 'status': 'success'}, {'name': 'load_orders', 'status': 'failed', 'error': \"column 'customer_email' not found\"}, {'name': 'transform', 'status': 'skipped'}]}",
+        "timestamp": "2026-12-18T14:08:00"
+      },
+      {
+        "source": "alert:dataproc",
+        "summary": "[high] Downstream dashboard sales_kpi showing stale data (last updated 2h ago)",
+        "raw": "{'id': 'a002', 'source': 'dataproc', 'severity': 'high', 'message': 'Downstream dashboard sales_kpi showing stale data (last updated 2h ago)', 'timestamp': '2026-12-18T14:35:00', 'resource': 'bigquery:sales_kpi'}",
+        "timestamp": "2026-12-18T14:35:00"
+      },
+      {
+        "source": "log:data/incidents/incident_001_pipeline_schema_change/logs/service.log",
+        "summary": "[ERROR] Step 'transform' skipped due to upstream failure.",
+        "raw": "{'ts': '2026-12-18T14:09:00', 'level': 'ERROR', 'msg': \"Step 'transform' skipped due to upstream failure.\", 'src': 'data/incidents/incident_001_pipeline_schema_change/logs/service.log'}",
+        "timestamp": "2026-12-18T14:09:00"
+      },
+      {
+        "source": "log:data/incidents/incident_001_pipeline_schema_change/logs/service.log",
+        "summary": "[ERROR] Query exceeded 300s limit, job cancelled.",
+        "raw": "{'ts': '2026-12-18T14:38:00', 'level': 'ERROR', 'msg': 'Query exceeded 300s limit, job cancelled.', 'src': 'data/incidents/incident_001_pipeline_schema_change/logs/service.log'}",
+        "timestamp": "2026-12-18T14:38:00"
+      }
+    ],
+    "missing_evidence": [
+      "Only one hypothesis confirmed \u2014 cross-validation with alternative causes not performed",
+      "Unresolved: New data contract not validated before deployment",
+      "Unresolved: Multiple schema versions coexisting causing type conflicts"
+    ]
+  },
+  "recommendation": {
+    "action_type": "code_change",
+    "target": "migrations/20261218_001_renmail.sql",
+    "description": "Proposed code_change to address: Schema migration changed column name or type without updating downstream consumers",
+    "proposed_patch": "# PROPOSED PATCH (NOT APPLIED)\n# Target: Schema migration changed column name or type without updating downstream consumers\n# Action: code_change\n# Risk: see risks list\n# Validation: see validation plan\n# Rollback: see rollback plan\n\ndef proposed_fix():\n    # Implement fix based on root cause: Schema migration changed column name or type without updating downstream consume\n    raise NotImplementedError('Agent proposes, human approves and implements')\n",
+    "risks": [
+      "Change targets: 8 evidence items",
+      "Code change may introduce regressions in downstream consumers",
+      "Requires testing in staging before production deployment"
+    ],
+    "impact": [
+      "Pipeline: [ERROR] Step 'load_orders' failed: column 'customer_email' not found in source schema. Expected VARC"
+    ],
+    "validation": "Validate by: run unit tests + integration tests in staging, monitor error rate for 30 min post-deploy",
+    "rollback": "Rollback: revert migrations/20261218_001_renmail.sql to previous version (git revert / config snapshot)",
+    "status": "NOT_APPLIED"
+  },
+  "approval_status": "pending",
+  "created_at": "2026-12-23T17:36:48.908131+00:00",
+  "human_approval_gate": {
+    "status": "pending",
+    "agent_applied_changes": false,
+    "note": "Read-only investigation. No change has been applied. A human must approve, reject, or request more investigation."
+  },
+  "reasoning_trace": {
+    "incident_id": "incident_001_pipeline_schema_change",
+    "duration_seconds": 0.03,
+    "total_tool_calls": 7,
+    "total_llm_calls": 0,
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "steps": [
+      {
+        "ts": "2026-12-23T17:36:48Z",
+        "stage": "observe",
+        "action": "decision",
+        "detail": "Domain=schema Severity=critical Playbook=schema-change",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-23T17:36:48Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Correlating events across all sources",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-23T17:36:48Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Reading alerts",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-23T17:36:48Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Reading error/fatal logs",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-23T17:36:48Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Reading recent changes",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-23T17:36:48Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Reading pipeline execution history",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-23T17:36:48Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Searching past incidents for similar patterns",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-23T17:36:48Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Reading metrics",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-23T17:36:48Z",
+        "stage": "investigate",
+        "action": "decision",
+        "detail": "1 confirmed, 0 rejected, 0 still open",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-23T17:36:48Z",
+        "stage": "investigate",
+        "action": "decision",
+        "detail": "3 hypotheses, 13 evidence items",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-23T17:36:48Z",
+        "stage": "diagnose",
+        "action": "decision",
+        "detail": "Root cause: Schema migration changed column name or type without updating downstream consumers | confidence=0.8 | evidence=8 | missing=3",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-23T17:36:48Z",
+        "stage": "recommend",
+        "action": "decision",
+        "detail": "Recommended code_change on migrations/20261218_001_renmail.sql | risks=3 | NOT_APPLIED",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-23T17:36:48Z",
+        "stage": "package",
+        "action": "decision",
+        "detail": "Approval package built | domain=schema | severity=critical | confidence=0.8 | status=pending | NOT APPLIED",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      }
+    ]
+  }
+}

@@ -83,6 +83,15 @@ def diagnose(bundle: IncidentBundle, observe: ObserveResult, investigate: Invest
                  f"Root cause: {rc.statement[:100]} | confidence={rc.confidence} | "
                  f"evidence={len(rc.evidence)} | missing={len(rc.missing_evidence)}")
 
+    # Optional LLM refinement: only when a backend with a key is configured.
+    # The LLM may reword/sharpen the statement, but it cannot invent evidence —
+    # citations stay exactly the items the read-only tools gathered, and any
+    # LLM failure falls back to the deterministic diagnosis above.
+    if llm is not None:
+        refined = _llm_refine(llm, rc, observe, trace)
+        if refined is not None:
+            rc = refined
+
     # ── Check if loop-back needed ──
     loop_back = confidence < 0.4 and len(investigate.evidence) < 5
     reason = ""
@@ -125,11 +134,72 @@ def _select_evidence(all_evidence: list[Evidence], primary: Hypothesis, chain: l
     return [ev for _, ev in scored[:8]]
 
 def _extract_underlying_cause(primary: Hypothesis, evidence: list[Evidence]) -> str:
-    """Distinguish symptom from root cause."""
-    if not evidence:
-        return primary.statement
-    top = evidence[0]
-    return f"Symptom: {primary.statement[:100]}. Underlying: {top.summary[:150]}"
+    """Distinguish symptom from root cause.
+
+    The earliest change record is the best candidate trigger; alerts/logs
+    describe the symptom. Say so explicitly instead of blending them.
+    """
+    changes = [e for e in evidence if e.source.startswith("change:")]
+    if changes:
+        # Most relevant change wins (keyword overlap with the confirmed
+        # hypothesis); earliest breaks ties. Earliest alone would blame an
+        # unrelated deploy that happened minutes before the real trigger.
+        keywords = {w.strip(".,:;()[]").lower() for w in primary.statement.split() if len(w) > 4}
+        def relevance(e):
+            hits = sum(1 for kw in keywords if kw in e.summary.lower())
+            return (-hits, e.timestamp or "9999")
+        trigger = sorted(changes, key=relevance)[0]
+        return (f"Likely trigger ({trigger.timestamp}): {trigger.summary[:200]} "
+                f"That change precedes the failure symptoms and matches the confirmed hypothesis.")
+    if evidence:
+        return f"No preceding change found in evidence. Strongest signal: {evidence[0].summary[:200]}"
+    return primary.statement
+
+
+def _llm_refine(llm, rc: RootCause, observe: ObserveResult, trace: ReasoningTrace):
+    """Ask the LLM to sharpen the diagnosis using ONLY cited evidence.
+
+    Returns a refined RootCause, or None to keep the deterministic one.
+    """
+    import json as _json
+    from src.guardrails.readonly import mask_secrets
+    evidence_text = "\n".join(f"- [{e.source}] {e.summary}" for e in rc.evidence[:8])
+    prompt = (
+        "You are a read-only incident diagnosis agent. Using ONLY the evidence below, "
+        "reply with JSON only: {\"statement\": str, \"confidence\": number 0-1, "
+        "\"missing_evidence\": [str]}. Do not invent facts not in the evidence.\n\n"
+        f"Observed: {observe.incident_summary}\n"
+        f"Current diagnosis: {rc.statement} (confidence {rc.confidence})\n"
+        f"Evidence:\n{mask_secrets(evidence_text)}"
+    )
+    try:
+        resp = llm.complete([
+            {"role": "system", "content": "Evidence-grounded diagnosis. JSON only. No invented facts."},
+            {"role": "user", "content": prompt},
+        ])
+        trace.record("diagnose", "llm_call", f"LLM refinement via {resp.model}")
+        trace.record_llm_tokens(resp.tokens_in, resp.tokens_out)
+        text = resp.text.strip().strip("`")
+        if text.startswith("json"):
+            text = text[4:].strip()
+        data = _json.loads(text[text.index("{"):text.rindex("}") + 1])
+        statement = str(data.get("statement", "")).strip()
+        confidence = float(data.get("confidence", rc.confidence))
+        if not statement or not (0.0 <= confidence <= 1.0):
+            return None
+        missing = [str(m) for m in data.get("missing_evidence", []) if str(m).strip()]
+        return RootCause(
+            statement=statement,
+            causal_chain=rc.causal_chain,
+            confidence=round(confidence, 2),
+            symptom=rc.symptom,
+            underlying_cause=rc.underlying_cause,
+            evidence=rc.evidence,  # citations unchanged — LLM cannot invent evidence
+            missing_evidence=missing or rc.missing_evidence,
+        )
+    except Exception as exc:  # any LLM failure -> deterministic diagnosis stands
+        trace.record("diagnose", "decision", f"LLM refinement unavailable ({type(exc).__name__}); keeping evidence-based diagnosis")
+        return None
 
 def _find_missing_evidence(inv: InvestigateResult, primary: Hypothesis) -> list[str]:
     """List what evidence is missing to fully confirm the hypothesis."""

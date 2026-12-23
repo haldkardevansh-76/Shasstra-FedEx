@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
-from datetime import datetime
+from datetime import datetime, timezone
 import json, uuid
 
 
@@ -271,7 +271,7 @@ class ApprovalPackage:
     recommendation: Recommendation | None = None
     # Stage 5
     approval_status: str = "pending"  # pending | approved | rejected | more_investigation
-    created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
     def to_json(self) -> str:
         from dataclasses import asdict

@@ -1,99 +1,113 @@
-# 🟢 SHASSTRA FEDEX - Self-Healing Platform Framework
+# Shasstra FedEx — Read-Only AI Incident Investigation Agent
 
-![Framework Logo](./assets/framework-logo.svg)
+An agentic workflow that takes an abnormal signal from a data platform and works out
+**what went wrong, where, and why** — with a confidence level and cited evidence.
+It investigates **read-only**, recommends a fix, and then **stops at a human approval
+gate. No change is ever applied by the agent.**
 
-AI agentic incident investigation framework for the SHAASTRA 2027 Hackathon.
+Built for the Shaastra hackathon (FedEx problem statement):
+Level 1 = detection + root-cause diagnosis · Level 2 = full solution with
+remediation recommendation, approval package, and live demo.
 
-## 🎯 Overview
-A complete Python framework that implements a 5-stage agentic workflow:
+## Run it (no API key needed)
 
-### 🔄 5-Stage Pipeline
-```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│  OBSERVE        │ →  │  INVESTIGATE    │ →  │  DIAGNOSE       │ →  │  RECOMMEND      │ →  │  PACKAGE        │
-│  & DETECT       │    │  (Hypotheses)   │    │  (RCA)          │    │  (Remediation)  │    │  (Approval)     │
-│  ┌─────────────┐ │    │  ┌─────────────┐ │    │  ┌─────────────┐ │    │  ┌─────────────┐ │    │  ┌─────────────┐ │
-│  │ Read-only    │ │    │  │ Evidence     │ │    │  │ Evidence     │ │    │  │ Validation   │ │    │  │ JSON + HTML  │ │
-│  │ Tools        │ │    │  │ Gathering    │ │    │  │ Citations    │ │    │  │ Plan         │ │    │  │ + Trace      │ │
-│  └─────────────┘ │    │  └─────────────┘ │    │  └─────────────┘ │    │  └─────────────┘ │    │  └─────────────┘ │
-└─────────────────┘    └─────────────────┘    └─────────────────┘    └─────────────────┘    └─────────────────┘
-```
+```bash
+pip install -r requirements.txt
 
-- **🔴 Stage 1 - Observe**: Ingest all signals, classify domain/severity, detect false alarms
-- **🟡 Stage 2 - Investigate**: Generate hypotheses from playbooks, gather evidence via 8 read-only tools
-- **🟢 Stage 3 - Diagnose**: Root cause with confidence scores, evidence citations, missing evidence list
-- **🔵 Stage 4 - Recommend**: Proposed remediation (NOT APPLIED - human approval gate)
-- **🟣 Stage 5 - Package**: JSON approval package + HTML report + full reasoning trace
+# Level 1 — detect, investigate, diagnose
+python -m src.run data/incidents/incident_001_pipeline_schema_change --level 1
 
-## 🎨 Key Features
-
-| Feature | Description | Status |
-|---------|-------------|--------|
-| 🔒 Read-only | Active guardrails prevent any write operations | ✅ Implemented |
-| 🤖 LLM Integration | Switch between Ollama/Claude/OpenAI/Gemini | ✅ Pluggable |
-| 📊 Token Discipline | fable governor reduces token usage by ~70% | ✅ Optimized |
-| 📚 Playbooks | 5 failure-class YAML templates + generic fallback | ✅ 5 files |
-| 🎯 Confidence Scores | Quantified uncertainty with evidence citations | ✅ 0-100% scale |
-| 📝 Reasoning Trace | Full step-by-step audit trail exported | ✅ JSON + HTML |
-| 📄 Output Formats | Machine JSON + Human HTML report | ✅ Both included |
-| 🔐 GitHub Ready | Authenticated for both your accounts | ✅ Configured |
-
-## 🏗️ Architecture
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    SHASSTRA FEDEX FRAMEWORK                         │
-├─────────────────────────────────────────────────────────────────────┤
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  │
-│  │  INPUT      │  │  AGENT      │  │  READ-ONLY  │  │  OUTPUT     │  │
-│  │  Incident   │  │  LLM        │  │  Tools      │  │  JSON       │  │
-│  │  Bundle     │  │  (Gemini)   │  │  (8 tools)  │  │  HTML       │  │
-│  │             │  │  Reasoning  │  │  GCP/Logs   │  │  Trace      │  │
-│  └─────────────┘  │  Engine      │  │  Git/Change │  │  Files      │  │
-│                   └─────────────┘  │  Data        │  │              │  │
-│                                     └─────────────┘  │              │  │
-│                                           │            │              │  │
-│                                           ▼            ▼              │  │
-│                             ┌───────────────────────────────┐         │  │
-│                             │   5-Stage Investigation       │         │  │
-│                             │   Observe → Investigate →     │         │  │
-│                             │   Diagnose → Recommend →      │         │  │
-│                             │   Package                     │         │  │
-│                             └───────────────────────────────┘         │  │
-│                                                                   │  │
-│                             ┌───────────────────────────────┐         │  │
-│                             │   Guardrails & Validation    │         │  │
-│                             │   - ReadOnlyGuard            │         │  │
-│                             │   - InjectionGuard           │         │  │
-│                             │   - Secret Masking           │         │  │
-│                             └───────────────────────────────┘         │  │
-└─────────────────────────────────────────────────────────────────────┘
+# Level 2 — also produce the remediation + approval package
+python -m src.run data/incidents/incident_001_pipeline_schema_change --level 2 --open
 ```
 
-## 📊 Framework Status
+Outputs land in `output/`: a JSON approval package, a self-contained HTML report,
+and a reasoning trace. A ready-made example is committed in [`examples/`](examples/).
 
-| Component | Status | Tests | Coverage |
-|---|---|---|---|
-| Core Engine | ✅ Working | ✅ Unit | 85% |
-| Read-Only Tools | ✅ Working | ✅ Integration | 90% |
-| LLM Integration | ✅ Working | ✅ Manual | N/A |
-| Playbooks | ✅ Working | ✅ Unit | 100% |
-| Output Formats | ✅ Working | ✅ Integration | 95% |
-| Guardrails | ✅ Working | ✅ Unit | 100% |
+Try all four sample incidents:
 
-## 🎯 Demo Screenshots
+```bash
+for d in data/incidents/*/; do python -m src.run "$d" --level 2; done
+python -m unittest discover -s tests -v   # 10 tests, all offline
+```
 
-*The framework generates these outputs automatically:*
+### Optional LLM refinement
 
-1. **HTML Report** - One-screen summary with expandable details
-2. **JSON Package** - Machine-readable approval package
-3. **Reasoning Trace** - Full step-by-step audit trail
+The default engine is deterministic and evidence-based, so judges get the same
+diagnosis every run with no key. With a key, an LLM may sharpen the diagnosis
+wording — but it **cannot invent evidence**: citations remain exactly what the
+read-only tools gathered, and any LLM failure falls back to the deterministic result.
 
-All files are generated in `output/` directory and can be opened immediately.
+```bash
+export GEMINI_API_KEY=...        # or ANTHROPIC_API_KEY / OPENAI_API_KEY
+python -m src.run data/incidents/incident_001_pipeline_schema_change --level 2 --llm gemini
+```
 
----
+## Verified results on the sample incidents
 
-![Hackathon Badge](https://img.shields.io/badge/SHAASTRA%202027-Hackathon-blue?style=flat-square)  ![Python](https://img.shields.io/badge/Python-3.14+-blue?style=flat-square)  ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+| Incident | Agent diagnosis | Confidence |
+|---|---|---|
+| 001 Pipeline schema change | Schema migration changed column name/type without updating downstream consumers | 80% |
+| 002 GCP degradation | GCP service quota or limit exceeded | 85% |
+| 003 Auth expiry | Service account / API credential expired | 64% |
+| 004 Latency spike | **False alarm** — single low alert, no corroborating errors | — |
 
-Built for SHAASTRA 2027 Hackathon
-Team: [Your Team Name]
-Date: 2026-12-20
+## How it works
+
+```
+Observe & Detect → Investigate → Diagnose (RCA) → Recommend → Approval Package
+   classify          hypotheses     root cause +     fix proposal    JSON + HTML
+   domain/severity   + evidence     confidence       NOT APPLIED     human gate
+   false-alarm       via 8 read-    + citations      risks/impact/
+   check             only tools     + missing        validation/
+                                    evidence         rollback
+```
+
+- **Observe** — ingests alerts, logs, metrics, pipeline runs, and recent changes;
+  classifies failure domain and severity; detects false alarms; matches a playbook.
+- **Investigate** — builds hypotheses from the matched playbook (5 failure classes:
+  schema, pipeline, GCP, auth, data quality, plus a generic fallback) and gathers
+  evidence through 8 read-only tools. Each hypothesis records the evidence for/against it.
+- **Diagnose** — separates symptom from cause, names the likely trigger change,
+  builds a causal chain, and reports confidence with the evidence that is *missing*.
+- **Recommend** (Level 2) — proposes the fix with target, risks, impact, validation
+  plan, and rollback. Status is always `NOT_APPLIED`.
+- **Package** — one decision-ready JSON + HTML report with the full reasoning trace.
+  Approval status is always `pending` until a human decides.
+
+## Read-only, enforced — not just promised
+
+- Every tool call passes through `ReadOnlyGuard` in the execution path: any tool
+  outside the 8-tool read-only allow-list, or carrying a write-type argument
+  (`delete`, `deploy`, `apply`, …), is blocked and logged. Tests prove both blocks.
+- Log/alert text is treated as data, never instructions: `InjectionGuard` flags
+  prompt-injection patterns in bundle text.
+- Secrets and PII are masked before anything is written to JSON or HTML.
+- The agent has no code path that mutates an investigated system.
+
+## Repository layout
+
+```
+src/run.py            CLI entry point (--level 1|2, --llm, --open)
+src/stages/           observe · investigate · diagnose · recommend · package
+src/agent/            read-only tools, playbook loader, LLM backends, trace
+src/guardrails/       read-only enforcement, injection detection, secret masking
+src/output/           JSON approval package + HTML report
+playbooks/            5 failure-class YAML playbooks
+data/incidents/       4 sample incident bundles (alerts/logs/metrics/changes/…)
+examples/             committed sample output for incident 001
+tests/                10 offline tests (diagnosis, false alarm, guardrails, gate)
+```
+
+## Honest limits
+
+- Sample incidents are synthetic bundles in the format a live platform would emit;
+  connecting real GCP/BigQuery APIs is the next step, behind the same read-only tools.
+- Confidence is an evidence-match score, not a calibrated probability — which is why
+  missing evidence is always reported alongside it.
+- The recommendation is a proposal for a human to implement after approval; the
+  agent deliberately cannot apply it.
+
+## Team
+
+<!-- TODO: team name and members before submission -->

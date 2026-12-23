@@ -1,16 +1,8 @@
-flask>=2.3
-dataclasses-json>=0.6.0
-google-cloud-logging>=2.15.0
-google-cloud-monitoring>=2.13.0
+# Core dependency — the full Level 1 pipeline runs offline with only this.
+PyYAML>=6.0
 
-# LLM backends
-anthropic
-openai
-google-genai
-httpx
-
-# Optional: GCP
-google-auth
-
-# Optional: local LLM via Ollama
-# ollama
+# Optional LLM backends use the Python standard library (urllib) directly,
+# so no SDK install is needed. Set one of these environment variables and
+# pass --llm <backend> to enable LLM-assisted diagnosis:
+#   GEMINI_API_KEY / ANTHROPIC_API_KEY / OPENAI_API_KEY
+# Without a key the agent runs its deterministic, evidence-based engine.

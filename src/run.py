@@ -22,7 +22,7 @@ from src.guardrails.readonly import ReadOnlyGuard, InjectionGuard, mask_secrets
 from src.agent.llm import get_llm
 
 def run(incident_path: str, level: int = 1, output_dir: str = "output",
-        llm_backend: str = "ollama", verbose: bool = True) -> str:
+        llm_backend: str = "none", verbose: bool = True, open_report: bool = False) -> str:
     """Run the full investigation pipeline. Returns path to JSON output."""
 
     # ── Load incident bundle ──
@@ -33,7 +33,7 @@ def run(incident_path: str, level: int = 1, output_dir: str = "output",
     trace = ReasoningTrace(incident_id=bundle_id)
 
     # ── Load playbooks ──
-    pb_dir = os.path.join(os.path.dirname(__file__), "..", "..", "playbooks")
+    pb_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "playbooks")
     playbooks = load_playbooks(pb_dir)
     if verbose:
         print(f"📚 Playbooks loaded: {len(playbooks.playbooks)} specific + 1 fallback")
@@ -66,17 +66,16 @@ def run(incident_path: str, level: int = 1, output_dir: str = "output",
             print(f"False alarm: {obs.false_alarm_reason}")
         pkg = build_package(bundle_id, obs, None, None, None, trace)
         trace.finish()
-        out = save_json(pkg, os.path.join(output_dir, f"{bundle_id}.json"))
+        out = save_json(pkg, os.path.join(output_dir, f"{bundle_id}.json"), trace.to_dict())
         html_path = save_html(pkg, os.path.join(output_dir, f"{bundle_id}.html"), trace.to_dict())
-        trace_path = os.path.join(output_dir, f"{bundle_id}_trace.json")
-        trace.save(trace_path)
+        trace.save(os.path.join(output_dir, f"{bundle_id}_trace.json"))
         if verbose:
+            print(f"   JSON: {out}")
             print(f"   HTML: {html_path}")
-        print(f"\nOpening Approval Package in browser for Human Gate...")
-        import webbrowser
-        abs_html_path = os.path.abspath(html_path)
-        webbrowser.open(f"file://{abs_html_path}")
-        return html_path
+        if open_report:
+            import webbrowser
+            webbrowser.open(f"file://{os.path.abspath(html_path)}")
+        return out
 
     # ── Get matched playbook ──
     playbook = playbooks.generic_fallback
@@ -86,14 +85,14 @@ def run(incident_path: str, level: int = 1, output_dir: str = "output",
             break
 
     # ── LLM (optional, for deeper reasoning) ──
-    llm = None
-    try:
-        llm = get_llm(llm_backend)
-        if verbose:
-            print(f"🧠 LLM backend: {llm.name}")
-    except Exception as e:
-        if verbose:
-            print(f"⚠️ LLM unavailable ({e}), running rule-based only")
+    llm = get_llm(llm_backend)
+    if verbose:
+        if llm is not None:
+            print(f"🧠 LLM backend: {llm.name} (evidence-grounded refinement; citations unchanged)")
+        elif llm_backend not in (None, "", "none"):
+            print(f"⚠️ LLM backend '{llm_backend}' has no API key in environment — running deterministic evidence engine")
+        else:
+            print("🧠 Deterministic evidence engine (pass --llm gemini|claude|openai|ollama with a key for LLM refinement)")
 
     # ── Stage 2: Investigate ──
     if verbose:
@@ -146,11 +145,10 @@ def run(incident_path: str, level: int = 1, output_dir: str = "output",
         print(f"   Tool calls: {trace.total_tool_calls} | LLM calls: {trace.total_llm_calls}")
         print(f"   Tokens: {trace.total_tokens_in} in / {trace.total_tokens_out} out")
         
-        # ── AUTO-OPEN HTML VIEW (Hackathon Requirement) ──
-        print(f"\nOpening Approval Package in browser for Human Gate...")
-        import webbrowser
-        abs_html_path = os.path.abspath(html_path)
-        webbrowser.open(f"file://{abs_html_path}")
+        if open_report:
+            print("\nOpening approval package in browser for the human gate...")
+            import webbrowser
+            webbrowser.open(f"file://{os.path.abspath(html_path)}")
 
     return json_path
 
@@ -159,7 +157,8 @@ def main():
     parser.add_argument("incident", help="Path to incident bundle directory")
     parser.add_argument("--level", type=int, default=1, choices=[1, 2], help="Outcome level (1=diagnose, 2=full)")
     parser.add_argument("--output", default="output", help="Output directory")
-    parser.add_argument("--llm", default="gemini", choices=["ollama", "claude", "openai", "gemini"], help="LLM backend")
+    parser.add_argument("--llm", default="none", choices=["none", "ollama", "claude", "openai", "gemini"], help="Optional LLM backend (default: none = deterministic, no key needed)")
+    parser.add_argument("--open", action="store_true", help="Open the HTML report in a browser when done")
     parser.add_argument("--quiet", action="store_true", help="Suppress progress output")
     args = parser.parse_args()
 
@@ -168,7 +167,7 @@ def main():
         sys.exit(1)
 
     run(args.incident, level=args.level, output_dir=args.output,
-        llm_backend=args.llm, verbose=not args.quiet)
+        llm_backend=args.llm, verbose=not args.quiet, open_report=args.open)
 
 if __name__ == "__main__":
     main()

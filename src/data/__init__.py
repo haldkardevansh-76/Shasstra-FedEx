@@ -1,0 +1,1 @@
+"""Incident bundle data models."""

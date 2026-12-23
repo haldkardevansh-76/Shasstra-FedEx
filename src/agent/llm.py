@@ -166,14 +166,30 @@ class GeminiLLM(BaseLLM):
 
 # ── Factory ────────────────────────────────────────────────────────────
 
-def get_llm(backend: str = "ollama", **kwargs) -> BaseLLM:
+def get_llm(backend: str = "none", **kwargs):
+    """Return an LLM backend, or None for the deterministic engine.
+
+    Keys come from the environment only — never hardcode or commit a key.
+    A backend requested without its key returns None so the pipeline still
+    completes with the evidence-based diagnosis instead of crashing.
+    """
+    import os
+    if backend in (None, "", "none"):
+        return None
+    model = kwargs.get("model") or os.environ.get("LLM_MODEL", "")
     if backend == "claude":
-        return ClaudeLLM(api_key=kwargs.get("api_key", ""), model=kwargs.get("model", "claude-sonnet-4-20250514"))
+        key = kwargs.get("api_key") or os.environ.get("ANTHROPIC_API_KEY", "")
+        return ClaudeLLM(api_key=key, model=model or "claude-sonnet-4-20250514") if key else None
     if backend == "openai":
-        return OpenAILLM(api_key=kwargs.get("api_key", ""), model=kwargs.get("model", "gpt-4o"))
+        key = kwargs.get("api_key") or os.environ.get("OPENAI_API_KEY", "")
+        return OpenAILLM(api_key=key, model=model or "gpt-4o") if key else None
     if backend == "gemini":
-        return GeminiLLM(api_key=kwargs.get("api_key", ""), model=kwargs.get("model", "gemini-1.5-pro"))
-    return OllamaLLM(model=kwargs.get("model", "llama3"), base_url=kwargs.get("base_url", "http://localhost:11434"))
+        key = kwargs.get("api_key") or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY", "")
+        return GeminiLLM(api_key=key, model=model or "gemini-2.0-flash") if key else None
+    if backend == "ollama":
+        return OllamaLLM(model=model or "llama3",
+                         base_url=kwargs.get("base_url") or os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434"))
+    return None
 
 
 def _to_anthropic_format(messages: list[dict]) -> list[dict]:

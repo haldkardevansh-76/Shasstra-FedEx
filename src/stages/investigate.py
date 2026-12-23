@@ -46,10 +46,22 @@ def investigate(bundle: IncidentBundle, playbook: Playbook, llm: BaseLLM, trace:
         timeline_entries.append(f"{ts} [{etype}] {detail[:150]}")
     result.timeline = timeline_entries[:50]
 
-    # 2. Read error logs
+    # 2. Read alerts (the abnormal signal itself)
+    trace.record("investigate", "tool_call", "Reading alerts")
+    alerts_data = _safe_json(execute_tool("read_alerts", {}, bundle))
+    for a in alerts_data.get("alerts", [])[:20]:
+        result.evidence.append(Evidence(
+            source=f"alert:{a.get('source', 'unknown')}",
+            summary=f"[{a.get('severity')}] {a.get('message', '')[:200]}",
+            raw=str(a), timestamp=a.get("timestamp", ""),
+        ))
+
+    # 3. Read error AND fatal logs
     trace.record("investigate", "tool_call", "Reading error/fatal logs")
-    logs_raw = execute_tool("read_logs", {"level": "ERROR", "limit": 50}, bundle)
-    logs_data = _safe_json(logs_raw)
+    logs_data = {"logs": []}
+    for level in ("ERROR", "FATAL"):
+        part = _safe_json(execute_tool("read_logs", {"level": level, "limit": 50}, bundle))
+        logs_data["logs"].extend(part.get("logs", []))
     for log in logs_data.get("logs", [])[:20]:
         result.evidence.append(Evidence(
             source=f"log:{log.get('src', 'unknown')}",
@@ -95,8 +107,24 @@ def investigate(bundle: IncidentBundle, playbook: Playbook, llm: BaseLLM, trace:
             timestamp=inc.get("resolved", ""),
         ))
 
+    # 6. Read metrics — abnormal values are evidence too
+    trace.record("investigate", "tool_call", "Reading metrics")
+    metrics_data = _safe_json(execute_tool("read_metrics", {}, bundle))
+    by_metric: dict[str, list] = {}
+    for m in metrics_data.get("metrics", []):
+        by_metric.setdefault(m.get("name", "?"), []).append(m)
+    for name, pts in by_metric.items():
+        values = [pt.get("value", 0) for pt in pts]
+        if values:
+            peak = max(pts, key=lambda pt: pt.get("value", 0))
+            result.evidence.append(Evidence(
+                source=f"metric:{name}",
+                summary=f"{name}: {len(pts)} points, peak {max(values)} at {peak.get('ts', '')}",
+                raw=str(peak), timestamp=peak.get("ts", ""),
+            ))
+
     # ── Update hypothesis status with evidence ──
-    _update_hypotheses(result, playbook, evidence_blob=str([e.summary for e in result.evidence]))
+    _update_hypotheses(result, playbook)
 
     # ── Blast radius: which components are downstream ──
     result.blast_radius = _assess_blast_radius(bundle, result.evidence)
@@ -117,27 +145,47 @@ def _safe_json(raw: str) -> dict:
     except (json.JSONDecodeError, TypeError):
         return {}
 
-def _update_hypotheses(result: InvestigateResult, pb: Playbook, evidence_blob: str) -> None:
-    """Lightweight evidence matching: keyword overlap between hypothesis check and evidence."""
+_STOPWORDS = {"with", "from", "that", "this", "when", "were", "have", "been",
+              "check", "correlate", "recent", "against", "without", "before",
+              "after", "during", "their", "there", "which", "while"}
+
+def _update_hypotheses(result: InvestigateResult, pb: Playbook) -> None:
+    """Score each hypothesis against the gathered evidence.
+
+    A hypothesis is only CONFIRMED when its own check/statement keywords
+    actually appear in cited evidence items — and those items are recorded
+    in evidence_for so a reviewer can audit the claim. This is deliberately
+    deterministic: same bundle in, same diagnosis out, no API key needed.
+    """
     for hyp in result.hypotheses:
         check_text = ""
         for h in pb.hypotheses:
             if hyp.statement == h.get("statement"):
                 check_text = h.get("check", "")
                 break
-        # Simple keyword scoring
-        keywords = [w for w in check_text.lower().split() if len(w) > 4]
-        matches = sum(1 for kw in keywords if kw in evidence_blob.lower())
-        score = matches / max(len(keywords), 1)
-        if score >= 0.4:
+        keywords = {w.strip(".,:;()[]'\"").lower()
+                    for w in (check_text + " " + hyp.statement).split()}
+        keywords = {k for k in keywords if len(k) > 4 and k not in _STOPWORDS}
+        matched_evidence = []
+        matched_keywords: set[str] = set()
+        for ev in result.evidence:
+            blob = (ev.summary + " " + ev.source).lower()
+            hits = {kw for kw in keywords if kw in blob}
+            if hits:
+                matched_keywords |= hits
+                matched_evidence.append(ev)
+        score = len(matched_keywords) / max(len(keywords), 1)
+        hyp.evidence_for = [f"[{ev.source}] {ev.summary[:160]}" for ev in matched_evidence[:5]]
+        if score >= 0.25 and len(matched_evidence) >= 2:
             hyp.status = HypothesisStatus.CONFIRMED
-            hyp.confidence = min(0.9, 0.5 + score * 0.5)
-        elif score > 0.1:
+            hyp.confidence = round(min(0.9, 0.5 + score * 0.6), 2)
+        elif score > 0.08 and matched_evidence:
             hyp.status = HypothesisStatus.PENDING
-            hyp.confidence = score
+            hyp.confidence = round(score, 2)
         else:
             hyp.status = HypothesisStatus.REJECTED
             hyp.confidence = 0.1
+            hyp.evidence_against = ["No gathered evidence matched this hypothesis's check keywords."]
 
 def _assess_blast_radius(bundle: IncidentBundle, evidence: list[Evidence]) -> list[str]:
     """Identify downstream components affected."""

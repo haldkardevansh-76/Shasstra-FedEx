@@ -7,7 +7,7 @@ venv/
 .venv/
 
 # Output files
-output/
+/output/
 
 # Secrets/API keys
 .env
@@ -15,3 +15,7 @@ output/
 
 # GitHub auth (optional - keep if you want to preserve tokens)
 # .netrc
+
+# Local agent/tooling folders — never part of the submission
+.agents/
+.opencode/

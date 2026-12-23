@@ -18,7 +18,7 @@ def recommend(bundle: IncidentBundle, observe: ObserveResult, diagnose: Diagnose
     action_type = _pick_action_type(rc, playbook)
 
     # ── Target ──
-    target = _find_target(bundle, rc)
+    target = _find_target(bundle, rc, observe)
 
     # ── Description ──
     description = f"Proposed {action_type} to address: {rc.statement[:200]}"
@@ -54,6 +54,9 @@ def recommend(bundle: IncidentBundle, observe: ObserveResult, diagnose: Diagnose
 # ── Helpers ────────────────────────────────────────────────────────────
 
 def _pick_action_type(rc, pb: Playbook) -> str:
+    # The matched playbook knows its failure class best.
+    if pb.remediation_types:
+        return pb.remediation_types[0]
     if "config" in rc.statement.lower() or "threshold" in rc.statement.lower():
         return "config_change"
     if "code" in rc.statement.lower() or "bug" in rc.statement.lower() or "defect" in rc.statement.lower():
@@ -68,17 +71,19 @@ def _pick_action_type(rc, pb: Playbook) -> str:
         return "escalate"
     return "config_change"
 
-def _find_target(bundle: IncidentBundle, rc) -> str:
-    if rc.evidence:
-        top = rc.evidence[0]
-        if "change" in top.source:
-            ch_id = top.source.split(":")[-1]
-            for c in bundle.changes:
-                if c.id == ch_id:
-                    return c.files[0] if c.files else f"config:{c.id}"
-        if "pipeline" in top.source:
-            return top.source.split(":")[-1]
-    return "unknown"
+def _find_target(bundle: IncidentBundle, rc, observe=None) -> str:
+    # Prefer the file touched by the change most relevant to the root cause.
+    keywords = {w.strip(".,:;()[]").lower() for w in rc.statement.split() if len(w) > 4}
+    scored = sorted(
+        bundle.changes,
+        key=lambda c: (-sum(1 for kw in keywords if kw in c.description.lower()), c.timestamp),
+    )
+    for c in scored:
+        if c.files:
+            return c.files[0]
+    if observe is not None and observe.first_affected_component not in ("", "unknown"):
+        return observe.first_affected_component
+    return "unknown — human to confirm target before applying"
 
 def _assess_risks(bundle: IncidentBundle, rc, action_type: str) -> list[str]:
     risks = [f"Change targets: {len(rc.evidence)} evidence items"] if rc.evidence else []

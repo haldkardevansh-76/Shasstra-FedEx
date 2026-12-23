@@ -4,6 +4,9 @@ from __future__ import annotations
 import json
 from typing import Any
 from src.data.schemas import IncidentBundle
+from src.guardrails.readonly import ReadOnlyGuard
+
+_GUARD = ReadOnlyGuard()
 
 # Tool schemas in OpenAI function-calling format
 TOOL_DEFINITIONS: list[dict] = [
@@ -124,6 +127,11 @@ TOOL_DEFINITIONS: list[dict] = [
 
 def execute_tool(tool_name: str, args: dict, bundle: IncidentBundle) -> str:
     """Execute a read-only tool against the incident bundle. Returns JSON string."""
+    # Read-only is enforced here, in the execution path — not just documented.
+    # Any tool outside the allow-list, or carrying a write-type argument, is blocked.
+    if not _GUARD.check(tool_name, args or {}):
+        return json.dumps({"error": f"BLOCKED by ReadOnlyGuard: {tool_name} is not a read-only tool",
+                           "violations": _GUARD.violations[-1:]})
     handler = _HANDLERS.get(tool_name)
     if not handler:
         return json.dumps({"error": f"Unknown tool: {tool_name}"})

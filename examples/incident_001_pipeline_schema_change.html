@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shasstra FedEx — incident_001_pipeline_schema_change</title>
+<style>
+  :root { color-scheme: light; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0;
+         background: #faf6ef; color: #1c1917; line-height: 1.55; }
+  main { max-width: 880px; margin: 0 auto; padding: 40px 24px 72px; }
+  .kicker { letter-spacing: .14em; text-transform: uppercase; font-size: 12px; color: #b45309; font-weight: 700; }
+  h1 { font-size: clamp(26px, 4.5vw, 40px); line-height: 1.15; margin: 10px 0 12px; }
+  h2 { font-size: 20px; margin: 40px 0 10px; border-top: 1px solid #e7ddd0; padding-top: 24px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  .gate { background: #1c1917; color: #faf6ef; border-radius: 12px; padding: 16px 20px; margin: 24px 0; }
+  .gate strong { color: #fbbf24; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; color: #57534e; font-size: 14px; }
+  .bar { height: 10px; background: #e7ddd0; border-radius: 99px; overflow: hidden; max-width: 420px; }
+  .bar > div { height: 100%; background: #d97706; width: 80%; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e7ddd0; vertical-align: top; }
+  .badge { padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #e7ddd0; }
+  .badge.confirmed { background: #bbf7d0; } .badge.rejected { background: #fecaca; }
+  .badge.pending { background: #fde68a; }
+  .muted { color: #78716c; } code, pre { background: #f1e9db; border-radius: 6px; }
+  code { padding: 1px 6px; } pre { padding: 14px; overflow-x: auto; white-space: pre-wrap; }
+  footer { margin-top: 48px; color: #78716c; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">Shasstra FedEx · Read-only incident investigation</p>
+  <h1>Schema migration changed column name or type without updating downstream consumers</h1>
+  <p>Likely trigger (2026-12-18T14:05:00): [schema] Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type to INT (foreign key) That change precedes the failure symptoms and matches the confirmed hypothesis.</p>
+  <div class="meta">
+    <span>Incident: <strong>incident_001_pipeline_schema_change</strong></span>
+    <span>Domain: <strong>schema</strong></span>
+    <span>Severity: <strong>critical</strong></span>
+    <span>First affected: <strong>dataproc:orders_daily</strong></span>
+  </div>
+
+  <div class="gate">
+    <strong>Human approval gate — pending.</strong>
+    This agent investigated read-only and applied no changes.
+    A human must approve, reject, or request more investigation.
+  </div>
+
+  <section>
+    <h2>What was observed</h2>
+    <p>3 alerts, 3 error logs, 1 failed pipelines; last change: Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type t</p>
+    <h3>Blast radius</h3><ul><li>data/incidents/incident_001_pipeline_schema_change/logs/service.log</li><li>extract</li><li>load_orders</li><li>orders_daily</li><li>pipeline_success_rate</li><li>transform</li></ul>
+  </section>
+
+  <section>
+    <h2>Root cause &amp; confidence</h2>
+    <p><strong>80% confidence</strong></p>
+    <div class="bar" role="img" aria-label="Confidence 80 percent"><div></div></div>
+    <h3>Causal chain</h3><ul><li>Trigger: 2026-12-18T14:03:00 [change] [deploy] Deployed order-service v2.4.1 with new email validation</li><li>Evidence: [critical] Pipeline orders_daily failed: schema mismatch on column &#x27;customer_email&#x27;</li><li>Evidence: [high] Downstream dashboard sales_kpi showing stale data (last updated 2h ago)</li><li>Evidence: [medium] Query timeout on sales_kpi dashboard: EXPIRED job timeout</li><li>Confirmed: Schema migration changed column name or type without updating downstream consumers</li></ul>
+    <h3>Supporting evidence (cited)</h3><ul><li>[past_incident:pi001] [Schema migration broke downstream pipelines] Cause: Column rename in source table not propagated to downstream consumers (2026-11-02T09:00:00Z)</li><li>[alert:dataproc] [critical] Pipeline orders_daily failed: schema mismatch on column &#x27;customer_email&#x27; (2026-12-18T14:10:00)</li><li>[log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Step &#x27;load_orders&#x27; failed: column &#x27;customer_email&#x27; not found in source schema. Expected VARCHAR, got INT. (2026-12-18T14:08:00)</li><li>[change:ch001] [schema] Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type to INT (foreign key) (2026-12-18T14:05:00)</li><li>[pipeline:orders_daily] [failed] orders_daily: Schema mismatch: customer_email type changed from VARCHAR to INT (2026-12-18T14:08:00)</li><li>[alert:dataproc] [high] Downstream dashboard sales_kpi showing stale data (last updated 2h ago) (2026-12-18T14:35:00)</li><li>[log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Step &#x27;transform&#x27; skipped due to upstream failure. (2026-12-18T14:09:00)</li><li>[log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Query exceeded 300s limit, job cancelled. (2026-12-18T14:38:00)</li></ul>
+    <h3>Missing evidence — what would raise confidence</h3><ul><li>Only one hypothesis confirmed — cross-validation with alternative causes not performed</li><li>Unresolved: New data contract not validated before deployment</li><li>Unresolved: Multiple schema versions coexisting causing type conflicts</li></ul>
+  </section>
+
+  <section>
+    <h2>Hypotheses tested</h2>
+    <table>
+      <thead><tr><th>Hypothesis</th><th>Status</th><th>Confidence</th><th>Evidence for</th></tr></thead>
+      <tbody><tr><td>Schema migration changed column name or type without updating downstream consumers</td><td><span class="badge confirmed">confirmed</span></td><td>90%</td><td>[alert:dataproc] [critical] Pipeline orders_daily failed: schema mismatch on column &#x27;customer_email&#x27;; [alert:dataproc] [high] Downstream dashboard sales_kpi showing stale data (last updated 2h ago); [alert:bigquery] [medium] Query timeout on sales_kpi dashboard: EXPIRED job timeout</td></tr><tr><td>New data contract not validated before deployment</td><td><span class="badge pending">pending</span></td><td>14%</td><td>[alert:dataproc] [critical] Pipeline orders_daily failed: schema mismatch on column &#x27;customer_email&#x27;; [log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Step &#x27;load_orders&#x27; failed: column &#x27;customer_email&#x27; not found in source schema. Expected VARCHAR, got INT.; [log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Step &#x27;transform&#x27; skipped due to upstream failure.</td></tr><tr><td>Multiple schema versions coexisting causing type conflicts</td><td><span class="badge pending">pending</span></td><td>20%</td><td>[alert:dataproc] [critical] Pipeline orders_daily failed: schema mismatch on column &#x27;customer_email&#x27;; [log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Step &#x27;load_orders&#x27; failed: column &#x27;customer_email&#x27; not found in source schema. Expected VARCHAR, got INT.; [log:data/incidents/incident_001_pipeline_schema_change/logs/service.log] [ERROR] Step &#x27;transform&#x27; skipped due to upstream failure.</td></tr></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Timeline</h2>
+    <ul><li>2026-12-18T14:03:00 [change] [deploy] Deployed order-service v2.4.1 with new email validation</li><li>2026-12-18T14:05:00 [change] [schema] Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type to INT (foreign key)</li><li>2026-12-18T14:08:00 [log] [ERROR] Step &#x27;load_orders&#x27; failed: column &#x27;customer_email&#x27; not found in source schema. Expected VARCHAR, got INT.</li><li>2026-12-18T14:08:00 [pipeline] [failed] orders_daily: Schema mismatch: customer_email type changed from VARCHAR to INT</li><li>2026-12-18T14:09:00 [log] [ERROR] Step &#x27;transform&#x27; skipped due to upstream failure.</li><li>2026-12-18T14:10:00 [alert] [critical] Pipeline orders_daily failed: schema mismatch on column &#x27;customer_email&#x27; (dataproc)</li><li>2026-12-18T14:30:00 [log] [WARN] Last refresh at 2026-12-18T13:30:00, expected 2026-12-18T14:00:00. Data is stale.</li><li>2026-12-18T14:35:00 [alert] [high] Downstream dashboard sales_kpi showing stale data (last updated 2h ago) (dataproc)</li><li>2026-12-18T14:38:00 [log] [ERROR] Query exceeded 300s limit, job cancelled.</li><li>2026-12-18T14:40:00 [alert] [medium] Query timeout on sales_kpi dashboard: EXPIRED job timeout (bigquery)</li></ul>
+  </section>
+
+  
+        <section>
+          <h2>Recommendation — NOT APPLIED</h2>
+          <p><strong>code_change</strong> on <code>migrations/20261218_001_renmail.sql</code></p>
+          <p>Proposed code_change to address: Schema migration changed column name or type without updating downstream consumers</p>
+          <h3>Risks</h3><ul><li>Change targets: 8 evidence items</li><li>Code change may introduce regressions in downstream consumers</li><li>Requires testing in staging before production deployment</li></ul>
+          <h3>Impact</h3><ul><li>Pipeline: [ERROR] Step &#x27;load_orders&#x27; failed: column &#x27;customer_email&#x27; not found in source schema. Expected VARC</li></ul>
+          <h3>Validation</h3><p>Validate by: run unit tests + integration tests in staging, monitor error rate for 30 min post-deploy</p>
+          <h3>Rollback</h3><p>Rollback: revert migrations/20261218_001_renmail.sql to previous version (git revert / config snapshot)</p>
+          <h3>Proposed change (proposal only)</h3><pre># PROPOSED PATCH (NOT APPLIED)
+# Target: Schema migration changed column name or type without updating downstream consumers
+# Action: code_change
+# Risk: see risks list
+# Validation: see validation plan
+# Rollback: see rollback plan
+
+def proposed_fix():
+    # Implement fix based on root cause: Schema migration changed column name or type without updating downstream consume
+    raise NotImplementedError(&#x27;Agent proposes, human approves and implements&#x27;)
+</pre>
+        </section>
+
+  <section>
+    <h2>Reasoning trace</h2>
+    <table>
+      <thead><tr><th>Stage</th><th>Action</th><th>Detail</th></tr></thead>
+      <tbody><tr><td>observe</td><td>decision</td><td>Domain=schema Severity=critical Playbook=schema-change</td></tr><tr><td>investigate</td><td>tool_call</td><td>Correlating events across all sources</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading alerts</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading error/fatal logs</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading recent changes</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading pipeline execution history</td></tr><tr><td>investigate</td><td>tool_call</td><td>Searching past incidents for similar patterns</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading metrics</td></tr><tr><td>investigate</td><td>decision</td><td>1 confirmed, 0 rejected, 0 still open</td></tr><tr><td>investigate</td><td>decision</td><td>3 hypotheses, 13 evidence items</td></tr><tr><td>diagnose</td><td>decision</td><td>Root cause: Schema migration changed column name or type without updating downstream consumers | confidence=0.8 | evidence=8 | missing=3</td></tr><tr><td>recommend</td><td>decision</td><td>Recommended code_change on migrations/20261218_001_renmail.sql | risks=3 | NOT_APPLIED</td></tr><tr><td>package</td><td>decision</td><td>Approval package built | domain=schema | severity=critical | confidence=0.8 | status=pending | NOT APPLIED</td></tr></tbody>
+    </table>
+  </section>
+
+  <footer>Generated by Shasstra FedEx. Read-only tools only; secrets masked in this report.
+  Approval status: pending.</footer>
+</main>
+</body>
+</html>
