@@ -24,6 +24,16 @@ python -m src.run data/incidents/incident_001_pipeline_schema_change --level 2 -
 Outputs land in `output/`: a JSON approval package, a self-contained HTML report,
 and a reasoning trace. A ready-made example is committed in [`examples/`](examples/).
 
+### Live demo (frontend)
+
+```bash
+python demo.py        # then open http://localhost:8000
+```
+
+Pick an incident, click **Investigate (read-only)**, and the same engine runs
+behind a simple page: diagnosis, confidence, cited evidence, recommendation,
+and the human approval gate. No extra dependencies — Python standard library only.
+
 Try all four sample incidents:
 
 ```bash
@@ -88,6 +98,7 @@ Observe & Detect → Investigate → Diagnose (RCA) → Recommend → Approval P
 ## Repository layout
 
 ```
+demo.py               live-demo frontend (python demo.py → localhost:8000)
 src/run.py            CLI entry point (--level 1|2, --llm, --open)
 src/stages/           observe · investigate · diagnose · recommend · package
 src/agent/            read-only tools, playbook loader, LLM backends, trace
