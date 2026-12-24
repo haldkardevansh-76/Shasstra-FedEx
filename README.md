@@ -123,3 +123,7 @@ tests/                10 offline tests (diagnosis, false alarm, guardrails, gate
 
 - Devansh Haldkar
 - Aditya Gupta
+
+## License
+
+MIT — see [LICENSE](LICENSE). Runs fully offline with no API key required.
