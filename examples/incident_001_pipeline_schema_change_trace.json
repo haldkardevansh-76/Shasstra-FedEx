@@ -7,7 +7,7 @@
   "total_tokens_out": 0,
   "steps": [
     {
-      "ts": "2026-12-23T17:36:48Z",
+      "ts": "2026-12-24T15:12:41Z",
       "stage": "observe",
       "action": "decision",
       "detail": "Domain=schema Severity=critical Playbook=schema-change",
@@ -16,7 +16,7 @@
       "evidence": null
     },
     {
-      "ts": "2026-12-23T17:36:48Z",
+      "ts": "2026-12-24T15:12:41Z",
       "stage": "investigate",
       "action": "tool_call",
       "detail": "Correlating events across all sources",
@@ -25,7 +25,7 @@
       "evidence": null
     },
     {
-      "ts": "2026-12-23T17:36:48Z",
+      "ts": "2026-12-24T15:12:41Z",
       "stage": "investigate",
       "action": "tool_call",
       "detail": "Reading alerts",
@@ -34,7 +34,7 @@
       "evidence": null
     },
     {
-      "ts": "2026-12-23T17:36:48Z",
+      "ts": "2026-12-24T15:12:41Z",
       "stage": "investigate",
       "action": "tool_call",
       "detail": "Reading error/fatal logs",
@@ -43,7 +43,7 @@
       "evidence": null
     },
     {
-      "ts": "2026-12-23T17:36:48Z",
+      "ts": "2026-12-24T15:12:41Z",
       "stage": "investigate",
       "action": "tool_call",
       "detail": "Reading recent changes",
@@ -52,7 +52,7 @@
       "evidence": null
     },
     {
-      "ts": "2026-12-23T17:36:48Z",
+      "ts": "2026-12-24T15:12:41Z",
       "stage": "investigate",
       "action": "tool_call",
       "detail": "Reading pipeline execution history",
@@ -61,7 +61,7 @@
       "evidence": null
     },
     {
-      "ts": "2026-12-23T17:36:48Z",
+      "ts": "2026-12-24T15:12:41Z",
       "stage": "investigate",
       "action": "tool_call",
       "detail": "Searching past incidents for similar patterns",
@@ -70,7 +70,7 @@
       "evidence": null
     },
     {
-      "ts": "2026-12-23T17:36:48Z",
+      "ts": "2026-12-24T15:12:41Z",
       "stage": "investigate",
       "action": "tool_call",
       "detail": "Reading metrics",
@@ -79,7 +79,7 @@
       "evidence": null
     },
     {
-      "ts": "2026-12-23T17:36:48Z",
+      "ts": "2026-12-24T15:12:41Z",
       "stage": "investigate",
       "action": "decision",
       "detail": "1 confirmed, 0 rejected, 0 still open",
@@ -88,7 +88,7 @@
       "evidence": null
     },
     {
-      "ts": "2026-12-23T17:36:48Z",
+      "ts": "2026-12-24T15:12:41Z",
       "stage": "investigate",
       "action": "decision",
       "detail": "3 hypotheses, 13 evidence items",
@@ -97,7 +97,7 @@
       "evidence": null
     },
     {
-      "ts": "2026-12-23T17:36:48Z",
+      "ts": "2026-12-24T15:12:41Z",
       "stage": "diagnose",
       "action": "decision",
       "detail": "Root cause: Schema migration changed column name or type without updating downstream consumers | confidence=0.8 | evidence=8 | missing=3",
@@ -106,7 +106,7 @@
       "evidence": null
     },
     {
-      "ts": "2026-12-23T17:36:48Z",
+      "ts": "2026-12-24T15:12:41Z",
       "stage": "recommend",
       "action": "decision",
       "detail": "Recommended code_change on migrations/20261218_001_renmail.sql | risks=3 | NOT_APPLIED",
@@ -115,7 +115,16 @@
       "evidence": null
     },
     {
-      "ts": "2026-12-23T17:36:48Z",
+      "ts": "2026-12-24T15:12:41Z",
+      "stage": "advise",
+      "action": "decision",
+      "detail": "Advisor: Treat every schema change like a public API change. | question=no | past_lesson=yes",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-24T15:12:41Z",
       "stage": "package",
       "action": "decision",
       "detail": "Approval package built | domain=schema | severity=critical | confidence=0.8 | status=pending | NOT APPLIED",

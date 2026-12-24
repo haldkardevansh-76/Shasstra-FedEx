@@ -72,6 +72,33 @@ def to_html(pkg, trace: dict | None = None) -> str:
           <h3>Proposed change (proposal only)</h3><pre>{_e(r.proposed_patch)}</pre>
         </section>"""
 
+    advice_html = ""
+    if getattr(pkg, "advice", None):
+        a = pkg.advice
+        extra = ""
+        if a.question_for_human:
+            extra += f"<h3>One question for you</h3><p>{_e(a.question_for_human)}</p>"
+        if a.lesson_from_past:
+            extra += f"<h3>Lesson from a similar past incident</h3><p>{_e(a.lesson_from_past)}</p>"
+        if a.notify:
+            extra += f"<h3>Who to notify</h3><p>{_e(a.notify)}</p>"
+        advice_html = f"""
+        <section>
+          <h2>Advisor — beyond the diagnosis</h2>
+          <p><strong>{_e(a.headline)}</strong></p>
+          <h3>Prevent this next time</h3>{_list(a.prevent_next_time)}
+          <h3>Early warning that would have caught it sooner</h3><p>{_e(a.early_warning)}</p>
+          <h3>Do now</h3><p>{_e(a.do_now)}</p>
+          <h3>Don't do this</h3><p>{_e(a.dont_do)}</p>
+          <h3>If ignored</h3><p>{_e(a.if_ignored)}</p>
+          <h3>30-second TL;DR (for managers / next shift)</h3><p>{_e(a.tldr_30s)}</p>
+          <h3>Business impact, in plain words</h3><p>{_e(a.business_impact)}</p>
+          <h3>What would prove this diagnosis wrong</h3><p>{_e(a.what_would_prove_me_wrong)}</p>
+          <h3>Recovery checklist</h3>{_list(a.recovery_checklist)}
+          <h3>Shift handover note</h3><p>{_e(a.handover_note)}</p>
+          {extra}
+        </section>"""
+
     trace_rows = ""
     if trace:
         for step in trace.get("steps", []):
@@ -155,6 +182,8 @@ def to_html(pkg, trace: dict | None = None) -> str:
   </section>
 
   {rec_html}
+
+  {advice_html}
 
   <section>
     <h2>Reasoning trace</h2>

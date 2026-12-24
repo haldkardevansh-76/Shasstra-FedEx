@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 import json
-from src.data.schemas import ApprovalPackage, FailureDomain, Severity
+from src.data.schemas import Advice, ApprovalPackage, FailureDomain, Severity
 from src.stages.observe import ObserveResult
 from src.stages.investigate import InvestigateResult
 from src.stages.diagnose import DiagnoseResult
@@ -11,7 +11,7 @@ from src.agent.trace import ReasoningTrace
 
 def build_package(incident_id: str, observe: ObserveResult, investigate: InvestigateResult | None,
                   diagnose: DiagnoseResult | None, recommendation: Recommendation | None,
-                  trace: ReasoningTrace) -> ApprovalPackage:
+                  trace: ReasoningTrace, advice: Advice | None = None) -> ApprovalPackage:
     """
     Stage 5: Assemble one decision-ready package.
     Human approves / rejects / requests more investigation. Agent stops.
@@ -40,6 +40,7 @@ def build_package(incident_id: str, observe: ObserveResult, investigate: Investi
         blast_radius=blast_radius,
         root_cause=rc,
         recommendation=recommendation,
+        advice=advice,
         approval_status="pending",
     )
     if diagnose is not None:

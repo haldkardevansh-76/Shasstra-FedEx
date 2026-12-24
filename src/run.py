@@ -16,6 +16,7 @@ from src.stages.investigate import investigate
 from src.stages.diagnose import diagnose
 from src.stages.recommend import recommend
 from src.stages.package import build_package
+from src.stages.advisor import advise
 from src.output.json_package import save as save_json
 from src.output.html_report import save as save_html
 from src.guardrails.readonly import ReadOnlyGuard, InjectionGuard, mask_secrets
@@ -64,7 +65,8 @@ def run(incident_path: str, level: int = 1, output_dir: str = "output",
     if obs.false_alarm:
         if verbose:
             print(f"False alarm: {obs.false_alarm_reason}")
-        pkg = build_package(bundle_id, obs, None, None, None, trace)
+        advice = advise(bundle, obs, None, [], trace)
+        pkg = build_package(bundle_id, obs, None, None, None, trace, advice=advice)
         trace.finish()
         out = save_json(pkg, os.path.join(output_dir, f"{bundle_id}.json"), trace.to_dict())
         html_path = save_html(pkg, os.path.join(output_dir, f"{bundle_id}.html"), trace.to_dict())
@@ -124,10 +126,17 @@ def run(incident_path: str, level: int = 1, output_dir: str = "output",
             print(f"   Action: {rec.action_type} → {rec.target[:80]}")
             print(f"   Status: {rec.status}")
 
+    # ── Advisor layer: advice beyond the diagnosis (always, even Level 1) ──
+    if verbose:
+        print("🧭 Advisor: prevention + early warning + do/don't...")
+    advice = advise(bundle, obs, diag, inv.blast_radius, trace)
+    if verbose:
+        print(f"   Advice: {advice.headline}")
+
     # ── Stage 5: Package ──
     if verbose:
         print("📦 Stage 5: Build Approval Package...")
-    pkg = build_package(bundle_id, obs, inv, diag, rec, trace)
+    pkg = build_package(bundle_id, obs, inv, diag, rec, trace, advice=advice)
     trace.finish()
 
     # ── Write outputs ──

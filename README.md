@@ -38,7 +38,7 @@ Try all four sample incidents:
 
 ```bash
 for d in data/incidents/*/; do python -m src.run "$d" --level 2; done
-python -m unittest discover -s tests -v   # 10 tests, all offline
+python -m unittest discover -s tests -v   # 12 tests, all offline
 ```
 
 ### Optional LLM refinement
@@ -84,6 +84,14 @@ Observe & Detect → Investigate → Diagnose (RCA) → Recommend → Approval P
   plan, and rollback. Status is always `NOT_APPLIED`.
 - **Package** — one decision-ready JSON + HTML report with the full reasoning trace.
   Approval status is always `pending` until a human decides.
+- **Advisor** — the layer other agents skip. Even when the user asks only for
+  analysis (Level 1), the agent also gives genuinely usable advice: how to prevent
+  this exact failure next time, the early-warning signal that would have caught it
+  sooner, do-now vs don't-do (common wrong first moves), what happens if ignored,
+  a 30-second TL;DR for managers/next shift, business impact in plain words,
+  *what would prove this diagnosis wrong*, a recovery checklist, a shift handover
+  note, who to notify, the lesson from a similar past incident, and — when
+  confidence is below 75% — one sharp question for the human instead of guessing.
 
 ## Read-only, enforced — not just promised
 
@@ -103,11 +111,12 @@ src/run.py            CLI entry point (--level 1|2, --llm, --open)
 src/stages/           observe · investigate · diagnose · recommend · package
 src/agent/            read-only tools, playbook loader, LLM backends, trace
 src/guardrails/       read-only enforcement, injection detection, secret masking
+src/stages/advisor.py Advisor layer: prevention, early warning, do/don't, TL;DR, handover
 src/output/           JSON approval package + HTML report
 playbooks/            5 failure-class YAML playbooks
 data/incidents/       4 sample incident bundles (alerts/logs/metrics/changes/…)
 examples/             committed sample output for incident 001
-tests/                10 offline tests (diagnosis, false alarm, guardrails, gate)
+tests/                12 offline tests (diagnosis, false alarm, guardrails, gate, advisor)
 ```
 
 ## Honest limits

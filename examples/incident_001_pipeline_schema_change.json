@@ -7,7 +7,7 @@
   "false_alarm": false,
   "hypotheses": [
     {
-      "id": "1a22e369",
+      "id": "f0ab54d3",
       "statement": "Schema migration changed column name or type without updating downstream consumers",
       "status": "confirmed",
       "evidence_for": [
@@ -21,7 +21,7 @@
       "confidence": 0.9
     },
     {
-      "id": "77da028b",
+      "id": "da949263",
       "statement": "New data contract not validated before deployment",
       "status": "pending",
       "evidence_for": [
@@ -35,7 +35,7 @@
       "confidence": 0.14
     },
     {
-      "id": "94b9a961",
+      "id": "a0c923d7",
       "statement": "Multiple schema versions coexisting causing type conflicts",
       "status": "pending",
       "evidence_for": [
@@ -154,8 +154,34 @@
     "rollback": "Rollback: revert migrations/20261218_001_renmail.sql to previous version (git revert / config snapshot)",
     "status": "NOT_APPLIED"
   },
+  "advice": {
+    "headline": "Treat every schema change like a public API change.",
+    "prevent_next_time": [
+      "Add a contract test: fail the migration in CI if any downstream query still references the old column name.",
+      "Use expand-and-contract: add the new column first, migrate readers, drop the old column only in a later release.",
+      "Announce schema changes to downstream owners before merging, not after the pipeline breaks."
+    ],
+    "early_warning": "A schema-diff check on the migration PR would have flagged the rename before it reached production.",
+    "do_now": "Update the downstream query to the new column name (or restore the old name as a view alias) and re-run the failed partition only.",
+    "dont_do": "Do not just restart the pipeline \u2014 it will fail identically until the name mismatch is fixed.",
+    "if_ignored": "Every scheduled run keeps failing and downstream reports silently go stale.",
+    "question_for_human": "",
+    "lesson_from_past": "Similar past incident 'Schema migration broke downstream pipelines' was resolved by: Added schema contract check before pipeline runs Check whether that fix was ever made permanent.",
+    "notify": "Notify the owners of: extract, load_orders, orders_daily, pipeline_success_rate, transform \u2014 they are in the blast radius and may see stale or missing data.",
+    "tldr_30s": "30-second version: dataproc:orders_daily broke because \u2014 Schema migration changed column name or type without updating downstream consumers Agent is 80% sure, with cited evidence. A fix is proposed but NOT applied; a human approves first.",
+    "business_impact": "In plain terms: data through extract, load_orders, orders_daily may be stale or missing until the fix is approved and the failed work is re-run. Decisions taken from those reports right now should be treated with caution.",
+    "what_would_prove_me_wrong": "This diagnosis would be wrong if: Only one hypothesis confirmed \u2014 cross-validation with alternative causes not performed The agent lists missing evidence instead of hiding uncertainty.",
+    "recovery_checklist": [
+      "Human approves or rejects the proposed fix at the approval gate.",
+      "Apply the fix to dataproc:orders_daily only \u2014 not a blanket restart.",
+      "Re-run only the failed partition/job range, not the whole history.",
+      "Verify row counts / freshness return to normal for one full cycle.",
+      "Confirm downstream reports refresh, then close with this report attached."
+    ],
+    "handover_note": "Handover: dataproc:orders_daily \u2014 Schema migration changed column name or type without updating downstream consumers (80% confidence). Next step: Update the downstream query to the new column name (or restore the old name as a view alias) and re-run the failed partition only. Agent applied nothing; approval pending."
+  },
   "approval_status": "pending",
-  "created_at": "2026-12-23T17:36:48.908131+00:00",
+  "created_at": "2026-12-24T15:12:41.264847+00:00",
   "human_approval_gate": {
     "status": "pending",
     "agent_applied_changes": false,
@@ -170,7 +196,7 @@
     "total_tokens_out": 0,
     "steps": [
       {
-        "ts": "2026-12-23T17:36:48Z",
+        "ts": "2026-12-24T15:12:41Z",
         "stage": "observe",
         "action": "decision",
         "detail": "Domain=schema Severity=critical Playbook=schema-change",
@@ -179,7 +205,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-23T17:36:48Z",
+        "ts": "2026-12-24T15:12:41Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Correlating events across all sources",
@@ -188,7 +214,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-23T17:36:48Z",
+        "ts": "2026-12-24T15:12:41Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading alerts",
@@ -197,7 +223,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-23T17:36:48Z",
+        "ts": "2026-12-24T15:12:41Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading error/fatal logs",
@@ -206,7 +232,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-23T17:36:48Z",
+        "ts": "2026-12-24T15:12:41Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading recent changes",
@@ -215,7 +241,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-23T17:36:48Z",
+        "ts": "2026-12-24T15:12:41Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading pipeline execution history",
@@ -224,7 +250,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-23T17:36:48Z",
+        "ts": "2026-12-24T15:12:41Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Searching past incidents for similar patterns",
@@ -233,7 +259,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-23T17:36:48Z",
+        "ts": "2026-12-24T15:12:41Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading metrics",
@@ -242,7 +268,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-23T17:36:48Z",
+        "ts": "2026-12-24T15:12:41Z",
         "stage": "investigate",
         "action": "decision",
         "detail": "1 confirmed, 0 rejected, 0 still open",
@@ -251,7 +277,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-23T17:36:48Z",
+        "ts": "2026-12-24T15:12:41Z",
         "stage": "investigate",
         "action": "decision",
         "detail": "3 hypotheses, 13 evidence items",
@@ -260,7 +286,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-23T17:36:48Z",
+        "ts": "2026-12-24T15:12:41Z",
         "stage": "diagnose",
         "action": "decision",
         "detail": "Root cause: Schema migration changed column name or type without updating downstream consumers | confidence=0.8 | evidence=8 | missing=3",
@@ -269,7 +295,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-23T17:36:48Z",
+        "ts": "2026-12-24T15:12:41Z",
         "stage": "recommend",
         "action": "decision",
         "detail": "Recommended code_change on migrations/20261218_001_renmail.sql | risks=3 | NOT_APPLIED",
@@ -278,7 +304,16 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-23T17:36:48Z",
+        "ts": "2026-12-24T15:12:41Z",
+        "stage": "advise",
+        "action": "decision",
+        "detail": "Advisor: Treat every schema change like a public API change. | question=no | past_lesson=yes",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-24T15:12:41Z",
         "stage": "package",
         "action": "decision",
         "detail": "Approval package built | domain=schema | severity=critical | confidence=0.8 | status=pending | NOT APPLIED",

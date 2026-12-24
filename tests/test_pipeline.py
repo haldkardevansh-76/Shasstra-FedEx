@@ -93,5 +93,24 @@ class TestGuardrails(unittest.TestCase):
         self.assertNotIn("abcd1234efgh5678", masked)
 
 
+class TestAdvisor(unittest.TestCase):
+    def test_advice_present_even_for_analysis_only_level1(self):
+        pkg, _ = run_incident("incident_001_pipeline_schema_change", level=1)
+        advice = pkg["advice"]
+        self.assertIn("schema change", advice["headline"].lower())
+        self.assertTrue(advice["prevent_next_time"])
+        self.assertIn("restart", advice["dont_do"].lower())
+        self.assertTrue(advice["tldr_30s"])
+        self.assertTrue(advice["recovery_checklist"])
+        self.assertTrue(advice["handover_note"])
+
+    def test_low_confidence_asks_one_question_and_false_alarm_advises_tuning(self):
+        pkg, _ = run_incident("incident_003_auth_expiry", level=1)
+        self.assertIn("64%", pkg["advice"]["question_for_human"])
+        pkg, _ = run_incident("incident_004_false_alarm", level=1)
+        self.assertIn("false alarm", pkg["advice"]["headline"].lower())
+        self.assertTrue(pkg["advice"]["prevent_next_time"])
+
+
 if __name__ == "__main__":
     unittest.main()

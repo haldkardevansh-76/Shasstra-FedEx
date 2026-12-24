@@ -253,6 +253,25 @@ class Recommendation:
     status: str = "NOT_APPLIED"  # always NOT_APPLIED
 
 @dataclass
+class Advice:
+    """Advisor layer: practical guidance beyond the diagnosis (advice only)."""
+    headline: str
+    prevent_next_time: list[str] = field(default_factory=list)
+    early_warning: str = ""
+    do_now: str = ""
+    dont_do: str = ""
+    if_ignored: str = ""
+    question_for_human: str = ""
+    lesson_from_past: str = ""
+    notify: str = ""
+    # Relatable extras: manager TL;DR, falsification, recovery, handover
+    tldr_30s: str = ""
+    business_impact: str = ""
+    what_would_prove_me_wrong: str = ""
+    recovery_checklist: list[str] = field(default_factory=list)
+    handover_note: str = ""
+
+@dataclass
 class ApprovalPackage:
     incident_id: str
     # Stage 1
@@ -269,6 +288,8 @@ class ApprovalPackage:
     root_cause: RootCause | None = None
     # Stage 4
     recommendation: Recommendation | None = None
+    # Advisor layer (always included, even for analysis-only Level 1)
+    advice: Advice | None = None
     # Stage 5
     approval_status: str = "pending"  # pending | approved | rejected | more_investigation
     created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())

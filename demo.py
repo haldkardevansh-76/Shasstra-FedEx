@@ -98,6 +98,28 @@ def result(name: str) -> bytes:
         <p>{html.escape(rec['description'])}</p>
         <p><strong>Validation:</strong> {html.escape(rec['validation'])}</p>
         <p><strong>Rollback:</strong> {html.escape(rec['rollback'])}</p></div>"""
+    adv = pkg.get("advice")
+    adv_html = ""
+    if adv:
+        prevent = "".join(f"<li>{html.escape(x)}</li>" for x in adv["prevent_next_time"])
+        extra = ""
+        if adv.get("question_for_human"):
+            extra += f"<p><strong>One question for you:</strong> {html.escape(adv['question_for_human'])}</p>"
+        if adv.get("lesson_from_past"):
+            extra += f"<p><strong>Past-incident lesson:</strong> {html.escape(adv['lesson_from_past'])}</p>"
+        if adv.get("notify"):
+            extra += f"<p><strong>Notify:</strong> {html.escape(adv['notify'])}</p>"
+        adv_html = f"""<div class="card"><h2>🧭 Advisor — beyond the diagnosis</h2>
+        <p><strong>{html.escape(adv['headline'])}</strong></p>
+        <p><strong>Prevent next time:</strong></p><ul>{prevent}</ul>
+        <p><strong>Early warning:</strong> {html.escape(adv['early_warning'])}</p>
+        <p><strong>Do now:</strong> {html.escape(adv['do_now'])}</p>
+        <p><strong>Don't:</strong> {html.escape(adv['dont_do'])}</p>
+        <p><strong>If ignored:</strong> {html.escape(adv['if_ignored'])}</p>
+        <p><strong>30-second TL;DR:</strong> {html.escape(adv.get('tldr_30s',''))}</p>
+        <p><strong>Business impact:</strong> {html.escape(adv.get('business_impact',''))}</p>
+        <p><strong>What would prove me wrong:</strong> {html.escape(adv.get('what_would_prove_me_wrong',''))}</p>
+        <p><strong>Handover note:</strong> {html.escape(adv.get('handover_note',''))}</p>{extra}</div>"""
     return page(f"""
       <p class="kicker">{html.escape(LABELS.get(name, name))}</p>
       <h1>{html.escape(verdict)}</h1>
@@ -111,6 +133,7 @@ def result(name: str) -> bytes:
       <div class="card"><h2>Evidence cited</h2><ul>{evidence or '<li>None — false alarm path.</li>'}</ul>
       <h2>Missing evidence</h2><ul>{missing or '<li>None recorded.</li>'}</ul></div>
       {rec_html}
+      {adv_html}
       <div class="card"><h2>Timeline</h2><ul>{timeline or '<li>No events correlated.</li>'}</ul></div>
       <p><a href="/">← Investigate another incident</a></p>""")
 
