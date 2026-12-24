@@ -7,7 +7,7 @@
   "false_alarm": false,
   "hypotheses": [
     {
-      "id": "f0ab54d3",
+      "id": "d893e990",
       "statement": "Schema migration changed column name or type without updating downstream consumers",
       "status": "confirmed",
       "evidence_for": [
@@ -21,7 +21,7 @@
       "confidence": 0.9
     },
     {
-      "id": "da949263",
+      "id": "10972ee0",
       "statement": "New data contract not validated before deployment",
       "status": "pending",
       "evidence_for": [
@@ -35,7 +35,7 @@
       "confidence": 0.14
     },
     {
-      "id": "a0c923d7",
+      "id": "32b5021e",
       "statement": "Multiple schema versions coexisting causing type conflicts",
       "status": "pending",
       "evidence_for": [
@@ -140,18 +140,20 @@
   "recommendation": {
     "action_type": "code_change",
     "target": "migrations/20261218_001_renmail.sql",
-    "description": "Proposed code_change to address: Schema migration changed column name or type without updating downstream consumers",
-    "proposed_patch": "# PROPOSED PATCH (NOT APPLIED)\n# Target: Schema migration changed column name or type without updating downstream consumers\n# Action: code_change\n# Risk: see risks list\n# Validation: see validation plan\n# Rollback: see rollback plan\n\ndef proposed_fix():\n    # Implement fix based on root cause: Schema migration changed column name or type without updating downstream consume\n    raise NotImplementedError('Agent proposes, human approves and implements')\n",
+    "description": "Restore compatibility between the renamed column and downstream consumers, then migrate readers properly (expand-and-contract).",
+    "proposed_patch": "-- PROPOSED (NOT APPLIED) \u2014 human reviews and runs\n-- Option A (fast unblock): compatibility view alias\nCREATE OR REPLACE VIEW <table>_compat AS\nSELECT *, user_email AS customer_email FROM <table>;\n-- Option B (proper fix): update downstream query\n--   customer_email  ->  user_email  (and fix the type change)\n-- Then add a CI contract test that fails if any consumer\n-- still references a dropped/renamed column.",
     "risks": [
-      "Change targets: 8 evidence items",
-      "Code change may introduce regressions in downstream consumers",
-      "Requires testing in staging before production deployment"
+      "Alias view can mask the type change (VARCHAR -> INT) and corrupt downstream joins if applied blindly.",
+      "Updating only one consumer leaves other readers of the old column broken.",
+      "Re-running the full history instead of the failed partition wastes compute and can duplicate rows."
     ],
     "impact": [
-      "Pipeline: [ERROR] Step 'load_orders' failed: column 'customer_email' not found in source schema. Expected VARC"
+      "First affected: dataproc:orders_daily (severity critical)",
+      "1 failed pipeline run(s) in window: orders_daily",
+      "Downstream reports through the affected component may be stale until the fix is approved and failed work is re-run."
     ],
-    "validation": "Validate by: run unit tests + integration tests in staging, monitor error rate for 30 min post-deploy",
-    "rollback": "Rollback: revert migrations/20261218_001_renmail.sql to previous version (git revert / config snapshot)",
+    "validation": "Run the downstream query in staging against the new schema; re-run only the failed partition; confirm row counts and null ratio match the previous successful run; watch one full schedule cycle.",
+    "rollback": "Drop the compatibility view / git-revert the query change; the source table itself is untouched, so rollback is instant.",
     "status": "NOT_APPLIED"
   },
   "advice": {
@@ -181,7 +183,7 @@
     "handover_note": "Handover: dataproc:orders_daily \u2014 Schema migration changed column name or type without updating downstream consumers (80% confidence). Next step: Update the downstream query to the new column name (or restore the old name as a view alias) and re-run the failed partition only. Agent applied nothing; approval pending."
   },
   "approval_status": "pending",
-  "created_at": "2026-12-24T15:12:41.264847+00:00",
+  "created_at": "2026-12-24T15:16:58.230251+00:00",
   "human_approval_gate": {
     "status": "pending",
     "agent_applied_changes": false,
@@ -196,7 +198,7 @@
     "total_tokens_out": 0,
     "steps": [
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "observe",
         "action": "decision",
         "detail": "Domain=schema Severity=critical Playbook=schema-change",
@@ -205,7 +207,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Correlating events across all sources",
@@ -214,7 +216,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading alerts",
@@ -223,7 +225,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading error/fatal logs",
@@ -232,7 +234,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading recent changes",
@@ -241,7 +243,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading pipeline execution history",
@@ -250,7 +252,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Searching past incidents for similar patterns",
@@ -259,7 +261,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading metrics",
@@ -268,7 +270,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "investigate",
         "action": "decision",
         "detail": "1 confirmed, 0 rejected, 0 still open",
@@ -277,7 +279,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "investigate",
         "action": "decision",
         "detail": "3 hypotheses, 13 evidence items",
@@ -286,7 +288,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "diagnose",
         "action": "decision",
         "detail": "Root cause: Schema migration changed column name or type without updating downstream consumers | confidence=0.8 | evidence=8 | missing=3",
@@ -295,7 +297,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "recommend",
         "action": "decision",
         "detail": "Recommended code_change on migrations/20261218_001_renmail.sql | risks=3 | NOT_APPLIED",
@@ -304,7 +306,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "advise",
         "action": "decision",
         "detail": "Advisor: Treat every schema change like a public API change. | question=no | past_lesson=yes",
@@ -313,7 +315,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:12:41Z",
+        "ts": "2026-12-24T15:16:58Z",
         "stage": "package",
         "action": "decision",
         "detail": "Approval package built | domain=schema | severity=critical | confidence=0.8 | status=pending | NOT APPLIED",

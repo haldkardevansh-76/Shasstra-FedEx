@@ -128,13 +128,43 @@ def result(name: str) -> bytes:
          first affected <code>{html.escape(pkg['first_affected_component'])}</code></p>
       <div class="bar"><div style="width:{pct}%"></div></div>
       <div class="gate"><strong>Human approval gate — pending.</strong>
-      The agent investigated read-only and applied no changes.
-      A human approves, rejects, or asks for more investigation.</div>
+      The agent investigated read-only and applied no changes. Your decision is
+      recorded in an audit log; even after approval, a human implements the fix.
+      <form method="post" action="/decide" style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <input type="hidden" name="incident" value="{html.escape(name)}">
+        <button name="decision" value="approved">✋ Approve proposal</button>
+        <button name="decision" value="rejected">↩️ Reject</button>
+        <button name="decision" value="more_investigation">🔍 More investigation</button>
+      </form></div>
       <div class="card"><h2>Evidence cited</h2><ul>{evidence or '<li>None — false alarm path.</li>'}</ul>
       <h2>Missing evidence</h2><ul>{missing or '<li>None recorded.</li>'}</ul></div>
       {rec_html}
       {adv_html}
       <div class="card"><h2>Timeline</h2><ul>{timeline or '<li>No events correlated.</li>'}</ul></div>
+      <p><a href="/">← Investigate another incident</a></p>""")
+
+
+def decide(name: str, decision: str) -> bytes:
+    """Record the human decision in an audit log. Agent still applies nothing."""
+    from datetime import datetime, timezone
+    out_dir = os.path.join(ROOT, "output", "demo")
+    os.makedirs(out_dir, exist_ok=True)
+    record = {"incident": name, "decision": decision,
+              "decided_at": datetime.now(timezone.utc).isoformat(),
+              "agent_applied_changes": False,
+              "note": "Approval authorises a human to implement; the agent remains read-only."}
+    with open(os.path.join(out_dir, "decisions.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps(record) + "\n")
+    label = {"approved": "✅ Approved — a human may now implement the proposal.",
+             "rejected": "↩️ Rejected — proposal will not be implemented.",
+             "more_investigation": "🔍 More investigation requested — agent stays read-only."}[decision]
+    return page(f"""
+      <p class="kicker">Human approval gate</p>
+      <h1>{label}</h1>
+      <p>Decision recorded in the audit log (<code>output/demo/decisions.jsonl</code>)
+      at {html.escape(record['decided_at'])}.</p>
+      <p><strong>The agent applied no changes.</strong> Approval is permission for a
+      human to implement, never for the agent to act on production.</p>
       <p><a href="/">← Investigate another incident</a></p>""")
 
 
@@ -149,6 +179,13 @@ class Handler(BaseHTTPRequestHandler):
         name = (form.get("incident") or [""])[0]
         if name not in incident_names():  # whitelist only — no path traversal
             self._send(page("<h1>Unknown incident</h1><p><a href='/'>Back</a></p>"), 400)
+            return
+        if urlparse(self.path).path == "/decide":
+            decision = (form.get("decision") or [""])[0]
+            if decision not in ("approved", "rejected", "more_investigation"):
+                self._send(page("<h1>Unknown decision</h1><p><a href='/'>Back</a></p>"), 400)
+                return
+            self._send(decide(name, decision))
             return
         self._send(result(name))
 

@@ -78,22 +78,19 @@
         <section>
           <h2>Recommendation — NOT APPLIED</h2>
           <p><strong>code_change</strong> on <code>migrations/20261218_001_renmail.sql</code></p>
-          <p>Proposed code_change to address: Schema migration changed column name or type without updating downstream consumers</p>
-          <h3>Risks</h3><ul><li>Change targets: 8 evidence items</li><li>Code change may introduce regressions in downstream consumers</li><li>Requires testing in staging before production deployment</li></ul>
-          <h3>Impact</h3><ul><li>Pipeline: [ERROR] Step &#x27;load_orders&#x27; failed: column &#x27;customer_email&#x27; not found in source schema. Expected VARC</li></ul>
-          <h3>Validation</h3><p>Validate by: run unit tests + integration tests in staging, monitor error rate for 30 min post-deploy</p>
-          <h3>Rollback</h3><p>Rollback: revert migrations/20261218_001_renmail.sql to previous version (git revert / config snapshot)</p>
-          <h3>Proposed change (proposal only)</h3><pre># PROPOSED PATCH (NOT APPLIED)
-# Target: Schema migration changed column name or type without updating downstream consumers
-# Action: code_change
-# Risk: see risks list
-# Validation: see validation plan
-# Rollback: see rollback plan
-
-def proposed_fix():
-    # Implement fix based on root cause: Schema migration changed column name or type without updating downstream consume
-    raise NotImplementedError(&#x27;Agent proposes, human approves and implements&#x27;)
-</pre>
+          <p>Restore compatibility between the renamed column and downstream consumers, then migrate readers properly (expand-and-contract).</p>
+          <h3>Risks</h3><ul><li>Alias view can mask the type change (VARCHAR -&gt; INT) and corrupt downstream joins if applied blindly.</li><li>Updating only one consumer leaves other readers of the old column broken.</li><li>Re-running the full history instead of the failed partition wastes compute and can duplicate rows.</li></ul>
+          <h3>Impact</h3><ul><li>First affected: dataproc:orders_daily (severity critical)</li><li>1 failed pipeline run(s) in window: orders_daily</li><li>Downstream reports through the affected component may be stale until the fix is approved and failed work is re-run.</li></ul>
+          <h3>Validation</h3><p>Run the downstream query in staging against the new schema; re-run only the failed partition; confirm row counts and null ratio match the previous successful run; watch one full schedule cycle.</p>
+          <h3>Rollback</h3><p>Drop the compatibility view / git-revert the query change; the source table itself is untouched, so rollback is instant.</p>
+          <h3>Proposed change (proposal only)</h3><pre>-- PROPOSED (NOT APPLIED) — human reviews and runs
+-- Option A (fast unblock): compatibility view alias
+CREATE OR REPLACE VIEW &lt;table&gt;_compat AS
+SELECT *, user_email AS customer_email FROM &lt;table&gt;;
+-- Option B (proper fix): update downstream query
+--   customer_email  -&gt;  user_email  (and fix the type change)
+-- Then add a CI contract test that fails if any consumer
+-- still references a dropped/renamed column.</pre>
         </section>
 
   

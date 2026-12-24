@@ -112,5 +112,20 @@ class TestAdvisor(unittest.TestCase):
         self.assertTrue(pkg["advice"]["prevent_next_time"])
 
 
+class TestLevel2Recommendation(unittest.TestCase):
+    def test_recommendation_is_concrete_not_template_stub(self):
+        for name in ("incident_001_pipeline_schema_change",
+                     "incident_002_gcp_degradation",
+                     "incident_003_auth_expiry"):
+            pkg, _ = run_incident(name, level=2)
+            rec = pkg["recommendation"]
+            self.assertEqual(rec["status"], "NOT_APPLIED")
+            self.assertGreaterEqual(len(rec["risks"]), 3)
+            self.assertNotIn("NotImplementedError", rec["proposed_patch"])
+            self.assertNotIn("not applicable", rec["rollback"].lower())
+            self.assertTrue(rec["validation"])
+            self.assertTrue(rec["impact"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -38,7 +38,7 @@ Try all four sample incidents:
 
 ```bash
 for d in data/incidents/*/; do python -m src.run "$d" --level 2; done
-python -m unittest discover -s tests -v   # 12 tests, all offline
+python -m unittest discover -s tests -v   # 13 tests, all offline
 ```
 
 ### Optional LLM refinement
@@ -116,7 +116,7 @@ src/output/           JSON approval package + HTML report
 playbooks/            5 failure-class YAML playbooks
 data/incidents/       4 sample incident bundles (alerts/logs/metrics/changes/…)
 examples/             committed sample output for incident 001
-tests/                12 offline tests (diagnosis, false alarm, guardrails, gate, advisor)
+tests/                13 offline tests (diagnosis, false alarm, guardrails, gate, advisor)
 ```
 
 ## Honest limits
