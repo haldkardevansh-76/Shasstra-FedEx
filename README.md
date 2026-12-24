@@ -108,7 +108,7 @@ Observe & Detect → Investigate → Diagnose (RCA) → Recommend → Approval P
 ```
 demo.py               live-demo frontend (python demo.py → localhost:8000)
 src/run.py            CLI entry point (--level 1|2, --llm, --open)
-src/stages/           observe · investigate · diagnose · recommend · package
+src/stages/           observe · investigate · diagnose · recommend · package · advisor
 src/agent/            read-only tools, playbook loader, LLM backends, trace
 src/guardrails/       read-only enforcement, injection detection, secret masking
 src/stages/advisor.py Advisor layer: prevention, early warning, do/don't, TL;DR, handover
