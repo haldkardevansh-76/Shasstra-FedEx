@@ -17,10 +17,24 @@ from src.stages.diagnose import diagnose
 from src.stages.recommend import recommend
 from src.stages.package import build_package
 from src.stages.advisor import advise
+from src.stages.cross_examine import cross_examine
+from src.stages.blast_radius import simulate_blast_radius
+from src.guardrails.proof_chain import build_proof_chain
+from src.agent.history import record_history
 from src.output.json_package import save as save_json
 from src.output.html_report import save as save_html
 from src.guardrails.readonly import ReadOnlyGuard, InjectionGuard, mask_secrets
 from src.agent.llm import get_llm
+
+def _finalize(pkg, trace, output_dir: str) -> None:
+    """Seal proof chain + record history before outputs are written."""
+    evidence = ([{"source": e.source, "summary": e.summary,
+                  "timestamp": e.timestamp} for e in pkg.root_cause.evidence]
+                if pkg.root_cause else [])
+    pkg.proof_chain = build_proof_chain(trace.to_dict(), evidence,
+                                        pkg.approval_status)
+    pkg.history = record_history(output_dir, pkg)
+
 
 def run(incident_path: str, level: int = 1, output_dir: str = "output",
         llm_backend: str = "none", verbose: bool = True, open_report: bool = False) -> str:
@@ -66,8 +80,14 @@ def run(incident_path: str, level: int = 1, output_dir: str = "output",
         if verbose:
             print(f"False alarm: {obs.false_alarm_reason}")
         advice = advise(bundle, obs, None, [], trace)
-        pkg = build_package(bundle_id, obs, None, None, None, trace, advice=advice)
+        cross = cross_examine(bundle, obs, None, None, trace)
+        simulation = simulate_blast_radius([], None, None,
+                                           obs.first_affected_component)
+        pkg = build_package(bundle_id, obs, None, None, None, trace,
+                            advice=advice, cross_examination=cross,
+                            blast_radius_simulation=simulation)
         trace.finish()
+        _finalize(pkg, trace, output_dir)
         out = save_json(pkg, os.path.join(output_dir, f"{bundle_id}.json"), trace.to_dict())
         html_path = save_html(pkg, os.path.join(output_dir, f"{bundle_id}.html"), trace.to_dict())
         trace.save(os.path.join(output_dir, f"{bundle_id}_trace.json"))
@@ -133,11 +153,28 @@ def run(incident_path: str, level: int = 1, output_dir: str = "output",
     if verbose:
         print(f"   Advice: {advice.headline}")
 
+    # ── Cross-examination: agent attacks its own diagnosis ──
+    if verbose:
+        print("⚖️ Cross-examination: devil's advocate vs diagnosis...")
+    cross = cross_examine(bundle, obs, inv, diag, trace)
+    if verbose:
+        print(f"   Verdict: {cross.verdict} | cleared suspects: {len(cross.cleared_suspects)}")
+    simulation = simulate_blast_radius(inv.blast_radius, diag.root_cause,
+                                       rec, obs.first_affected_component)
+
     # ── Stage 5: Package ──
     if verbose:
         print("📦 Stage 5: Build Approval Package...")
-    pkg = build_package(bundle_id, obs, inv, diag, rec, trace, advice=advice)
+    pkg = build_package(bundle_id, obs, inv, diag, rec, trace, advice=advice,
+                        cross_examination=cross,
+                        blast_radius_simulation=simulation)
     trace.finish()
+    _finalize(pkg, trace, output_dir)
+    if verbose:
+        print(f"   Proof chain: {pkg.proof_chain['links']} links, "
+              f"intact={pkg.proof_chain['intact']}, "
+              f"head={pkg.proof_chain['head'][:16]}…")
+        print(f"   History: {pkg.history['message']}")
 
     # ── Write outputs ──
     trace_dict = trace.to_dict()

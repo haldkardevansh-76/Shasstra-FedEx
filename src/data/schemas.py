@@ -272,6 +272,30 @@ class Advice:
     handover_note: str = ""
 
 @dataclass
+class ClearedSuspect:
+    """A suspect formally cleared during cross-examination, with reason."""
+    suspect: str
+    reason: str
+
+@dataclass
+class CrossExamination:
+    """Devil's-advocate attack on the agent's own diagnosis."""
+    verdict: str  # survives | survives_weakened | unproven
+    attack: str = ""
+    strongest_counter_evidence: str = ""
+    cleared_suspects: list[ClearedSuspect] = field(default_factory=list)
+    flip_condition: str = ""
+    adjusted_confidence_note: str = ""
+
+@dataclass
+class BlastRadiusSimulation:
+    """Dry-run prediction of the recommendation's consequences."""
+    heals: list[str] = field(default_factory=list)
+    recheck: list[str] = field(default_factory=list)
+    untouched: list[str] = field(default_factory=list)
+    note: str = ""
+
+@dataclass
 class ApprovalPackage:
     incident_id: str
     # Stage 1
@@ -290,6 +314,11 @@ class ApprovalPackage:
     recommendation: Recommendation | None = None
     # Advisor layer (always included, even for analysis-only Level 1)
     advice: Advice | None = None
+    # Level 2 trust layers: self-attack, dry-run, proof, memory
+    cross_examination: CrossExamination | None = None
+    blast_radius_simulation: BlastRadiusSimulation | None = None
+    proof_chain: dict = field(default_factory=dict)
+    history: dict = field(default_factory=dict)
     # Stage 5
     approval_status: str = "pending"  # pending | approved | rejected | more_investigation
     created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())

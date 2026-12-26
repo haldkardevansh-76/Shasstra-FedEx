@@ -1,0 +1,6 @@
+.git
+.agents
+.opencode
+output
+__pycache__
+*.pyc

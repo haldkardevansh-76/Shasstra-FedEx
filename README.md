@@ -30,15 +30,20 @@ and a reasoning trace. A ready-made example is committed in [`examples/`](exampl
 python demo.py        # then open http://localhost:8000
 ```
 
-Pick an incident, click **Investigate (read-only)**, and the same engine runs
-behind a simple page: diagnosis, confidence, cited evidence, recommendation,
-and the human approval gate. No extra dependencies — Python standard library only.
+Four ways in, same engine: **sample incidents**, **Chaos Mode** (you pick
+the fault, it is generated live), **paste your own incident**, and an
+**alert webhook** that starts investigation automatically. Every result
+shows diagnosis, cross-examination, blast-radius dry-run, Advisor layer,
+tamper-evident proof chain, incident fingerprint, and the human approval
+gate. No extra dependencies — Python standard library only. Binds
+`0.0.0.0:$PORT`; `Dockerfile`, `render.yaml` and `Procfile` are included
+for one-click hosting, with `GET /health` for health checks.
 
 Try all four sample incidents:
 
 ```bash
 for d in data/incidents/*/; do python -m src.run "$d" --level 2; done
-python -m unittest discover -s tests -v   # 13 tests, all offline
+python -m unittest discover -s tests -v   # 31 tests, all offline
 ```
 
 ### Optional LLM refinement
@@ -109,8 +114,13 @@ Observe & Detect → Investigate → Diagnose (RCA) → Recommend → Approval P
 demo.py               live-demo frontend (python demo.py → localhost:8000)
 src/run.py            CLI entry point (--level 1|2, --llm, --open)
 src/stages/           observe · investigate · diagnose · recommend · package · advisor
-src/agent/            read-only tools, playbook loader, LLM backends, trace
-src/guardrails/       read-only enforcement, injection detection, secret masking
+                      cross_examine (agent vs itself) · blast_radius (dry-run)
+src/agent/            read-only tools, playbooks, LLM backends, trace,
+                      chaos (fault injection) · intake (paste/webhook) · history
+src/guardrails/       read-only enforcement, injection detection, secret masking,
+                      proof_chain (tamper-evident hash chain)
+benchmarks/           run_benchmark.py → BENCHMARK.md + benchmark.json
+Dockerfile/render.yaml/Procfile   hosted-demo deployment (GET /health)
 src/stages/advisor.py Advisor layer: prevention, early warning, do/don't, TL;DR, handover
 src/output/           JSON approval package + HTML report
 playbooks/            5 failure-class YAML playbooks
@@ -118,6 +128,66 @@ data/incidents/       4 sample incident bundles (alerts/logs/metrics/changes/…
 examples/             committed sample output for incident 001
 tests/                13 offline tests (diagnosis, false alarm, guardrails, gate, advisor)
 ```
+
+## Level 2 — the trust layers other agents skip
+
+Qualified Level 1, then built the parts that make an incident agent
+*believable* in production, not just correct on samples:
+
+- **⚖️ Cross-examination** (`src/stages/cross_examine.py`) — before the
+  human sees anything, the agent attacks its own diagnosis: strongest
+  counter-evidence, innocent suspects formally **cleared with reasons**
+  (the 14:03 deploy is cleared; timing alone is not proof), the single
+  fact that would flip the verdict, and a verdict of
+  `survives` / `survives_weakened` / `unproven`. Low confidence is
+  weakened, never overclaimed.
+- **🔗 Tamper-evident proof chain** (`src/guardrails/proof_chain.py`) —
+  every stage decision, read-only tool call, cited evidence item and the
+  pending gate state are SHA-256 hash-chained into the JSON package.
+  Edit, delete or reorder any record and `verify_chain()` breaks.
+  "Touched nothing" becomes checkable, not just promised. (It proves the
+  record is intact, not who ran the agent.)
+- **💥 Chaos Mode** (`src/agent/chaos.py`) — judges inject a fault live:
+  schema rename, credential expiry, quota ceiling, latency false alarm,
+  plus two novel combos (IAM revoked with a guilty-looking deploy,
+  data-quality null spike). A fresh synthetic bundle is generated under
+  `output/` and investigated by the same pipeline.
+- **🛰️ Blast-radius simulator** (`src/stages/blast_radius.py`) — dry-run
+  of the proposal before approval: what should heal, what must be
+  rechecked, what is deliberately untouched. Labelled simulation.
+- **📥 Paste-your-own + alert webhook** (`src/agent/intake.py`,
+  `POST /paste`, `POST /webhook`) — judge-supplied alert/log text or
+  JSON, or a monitoring webhook, starts investigation automatically and
+  returns a JSON summary with the gate pending. Untrusted-input safe:
+  size/count caps, severity whitelist, injection scan (text is data,
+  never instructions), secret masking, HTML escaping, no user paths.
+- **🧬 Incident fingerprint + history** (`src/agent/history.py`) — each
+  investigation is fingerprinted (domain + root-cause class + component)
+  into `output/history.jsonl`; a repeat failure is recognised:
+  "seen before — fix the system, not just the incident."
+- **📊 Benchmark** (`benchmarks/run_benchmark.py` →
+  [BENCHMARK.md](benchmarks/BENCHMARK.md)) — 4 samples + 6 chaos faults
+  through the full Level 2 pipeline: **10/10 correct diagnoses, median
+  ~23 ms** per investigation on the recorded run, proof chains intact
+  10/10. Real measured numbers, synthetic-bundle scope stated honestly.
+
+```bash
+# Alert webhook: investigation starts itself, gate stays pending
+curl -X POST http://localhost:8000/webhook \
+  -H 'Content-Type: application/json' \
+  -d '{"alert": {"message": "Pipeline orders_daily failed: schema mismatch on column customer_email", "severity": "critical", "source": "monitoring", "resource": "pipeline:orders_daily"}, "logs": ["2026-12-29T10:08:00 ERROR dataproc [orders_daily] column customer_email not found in source schema"], "changes": [{"type": "schema", "description": "Migration renamed customer_email to user_email", "timestamp": "2026-12-29T10:05:00"}]}'
+
+# Chaos via webhook, health check, benchmark
+curl -X POST http://localhost:8000/webhook -H 'Content-Type: application/json' -d '{"fault": "iam_revoked_deploy_distraction"}'
+curl http://localhost:8000/health
+python benchmarks/run_benchmark.py
+```
+
+Architecture: `Observe → Investigate → Diagnose → Recommend →
+Cross-examine → Advisor → Package`, wrapped by read-only guardrails,
+injection detection, secret masking, proof chain and history. The
+recommendation always carries risks, impact, validation and rollback,
+status `NOT_APPLIED`, approval `pending` until a human decides.
 
 ## Honest limits
 
@@ -127,6 +197,10 @@ tests/                13 offline tests (diagnosis, false alarm, guardrails, gate
   missing evidence is always reported alongside it.
 - The recommendation is a proposal for a human to implement after approval; the
   agent deliberately cannot apply it.
+- Chaos Mode, paste and webhook bundles are synthetic/judge-supplied evidence
+  investigated by the same engine — not faults injected into a real system.
+- The proof chain proves the investigation record was not altered; it is not
+  an identity signature. History is local to the output directory.
 
 ## Team SONIC
 

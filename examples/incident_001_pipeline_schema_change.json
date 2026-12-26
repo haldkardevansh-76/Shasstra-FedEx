@@ -7,7 +7,7 @@
   "false_alarm": false,
   "hypotheses": [
     {
-      "id": "d893e990",
+      "id": "5c925632",
       "statement": "Schema migration changed column name or type without updating downstream consumers",
       "status": "confirmed",
       "evidence_for": [
@@ -21,7 +21,7 @@
       "confidence": 0.9
     },
     {
-      "id": "10972ee0",
+      "id": "a103292e",
       "statement": "New data contract not validated before deployment",
       "status": "pending",
       "evidence_for": [
@@ -35,7 +35,7 @@
       "confidence": 0.14
     },
     {
-      "id": "32b5021e",
+      "id": "2de8a214",
       "statement": "Multiple schema versions coexisting causing type conflicts",
       "status": "pending",
       "evidence_for": [
@@ -182,8 +182,331 @@
     ],
     "handover_note": "Handover: dataproc:orders_daily \u2014 Schema migration changed column name or type without updating downstream consumers (80% confidence). Next step: Update the downstream query to the new column name (or restore the old name as a view alias) and re-run the failed partition only. Agent applied nothing; approval pending."
   },
+  "cross_examination": {
+    "verdict": "survives",
+    "attack": "Devil's advocate: \"Schema migration changed column name or type without updating downstream consumers\" rests on 8 cited evidence item(s) and keyword-level matching, not on reproducing the failure. Correlation in the timeline could still be coincidence, and 2 alternative(s) remain unresolved.",
+    "strongest_counter_evidence": "Unresolved alternative: New data contract not validated before deployment (14% evidence match, neither confirmed nor rejected).",
+    "cleared_suspects": [
+      {
+        "suspect": "[deploy] Deployed order-service v2.4.1 with new email validation",
+        "reason": "At 2026-12-18T14:03:00 it precedes the failure, but its content does not match the confirmed failure mechanism (keyword overlap: none). Timing alone is not proof \u2014 cleared unless new evidence links it to the error signature."
+      }
+    ],
+    "flip_condition": "This verdict flips if the cited trigger is shown to have landed after the first failure, if a healthy component shows the identical error with no shared dependency, or if this resolves in favour of the alternative: New data contract not validated before deployment.",
+    "adjusted_confidence_note": "Diagnosis survives cross-examination at 80%: multiple independent evidence items agree and cleared suspects are named. Confidence unchanged."
+  },
+  "blast_radius_simulation": {
+    "heals": [
+      "dataproc:orders_daily: expected to recover after the approved fix and a re-run of the failed work",
+      "extract: expected to recover after the approved fix and a re-run of the failed work",
+      "load_orders: expected to recover after the approved fix and a re-run of the failed work",
+      "orders_daily: expected to recover after the approved fix and a re-run of the failed work",
+      "pipeline_success_rate: expected to recover after the approved fix and a re-run of the failed work",
+      "transform: expected to recover after the approved fix and a re-run of the failed work",
+      "Downstream readers of the renamed/changed column should parse again once the compatibility alias or query update lands."
+    ],
+    "recheck": [
+      "Other consumers of the same table that were not in the evidence",
+      "Type-sensitive joins on the changed column (VARCHAR/INT mismatch)",
+      "Dashboards that cached the old schema"
+    ],
+    "untouched": [
+      "Everything outside the proposal target (migrations/20261218_001_renmail.sql) \u2014 the fix is deliberately scoped",
+      "Historical data before the incident window"
+    ],
+    "note": "Dry-run simulation derived from the blast radius and failure class. It predicts consequences for the human approver; the agent applies nothing (NOT APPLIED)."
+  },
+  "proof_chain": {
+    "algorithm": "sha256-hash-chain",
+    "links": 25,
+    "head": "1e4d2d9bb881041da55b8a10cfd0722ead484c7b7502d647148f5f6d2e7c7b88",
+    "intact": true,
+    "records": [
+      {
+        "index": 0,
+        "event": "investigation_started",
+        "payload": {
+          "incident_id": "incident_001_pipeline_schema_change"
+        },
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "418bf03d0d9bf243644c9e46faad679536d87707e0c7da7637b154b3f71ba3f8"
+      },
+      {
+        "index": 1,
+        "event": "stage:observe:decision",
+        "payload": {
+          "detail": "Domain=schema Severity=critical Playbook=schema-change",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "418bf03d0d9bf243644c9e46faad679536d87707e0c7da7637b154b3f71ba3f8",
+        "hash": "4f17893f0fb7b235f8b2e045fd5126046a5e544c2b209677beb1a0458fde10fd"
+      },
+      {
+        "index": 2,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Correlating events across all sources",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "4f17893f0fb7b235f8b2e045fd5126046a5e544c2b209677beb1a0458fde10fd",
+        "hash": "a42f3ff4614d4b5b4575e2117a10802c05c22cb360d599e6a040f217cc2a5625"
+      },
+      {
+        "index": 3,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Reading alerts",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "a42f3ff4614d4b5b4575e2117a10802c05c22cb360d599e6a040f217cc2a5625",
+        "hash": "b37d735ee86d046dee68b6e338f12ddc313958e4f88e3cd68f67584a15b3bf92"
+      },
+      {
+        "index": 4,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Reading error/fatal logs",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "b37d735ee86d046dee68b6e338f12ddc313958e4f88e3cd68f67584a15b3bf92",
+        "hash": "c1b9f426fb22197f980d880007ea95c587629ee8200618d57313da423aacc872"
+      },
+      {
+        "index": 5,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Reading recent changes",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "c1b9f426fb22197f980d880007ea95c587629ee8200618d57313da423aacc872",
+        "hash": "57c5b695c1d3a578c5f721e721418fa3fab169f768f1f07a923420a7b04adfc8"
+      },
+      {
+        "index": 6,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Reading pipeline execution history",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "57c5b695c1d3a578c5f721e721418fa3fab169f768f1f07a923420a7b04adfc8",
+        "hash": "e6b963a66354b6ef6f14a916f1aaaa056a3940c4e27c0e698621033945246cc1"
+      },
+      {
+        "index": 7,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Searching past incidents for similar patterns",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "e6b963a66354b6ef6f14a916f1aaaa056a3940c4e27c0e698621033945246cc1",
+        "hash": "b751d9a5762f9602e164048b537223da91bc7646dd494bc0fcceaef5f1b236c0"
+      },
+      {
+        "index": 8,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Reading metrics",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "b751d9a5762f9602e164048b537223da91bc7646dd494bc0fcceaef5f1b236c0",
+        "hash": "378418c1ee1c8387f14136496e70e8f493038dfa92b760f207140245ad2288f0"
+      },
+      {
+        "index": 9,
+        "event": "stage:investigate:decision",
+        "payload": {
+          "detail": "1 confirmed, 0 rejected, 0 still open",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "378418c1ee1c8387f14136496e70e8f493038dfa92b760f207140245ad2288f0",
+        "hash": "c03c5c8343871f3c189800fc0fda37c64934c62cd1be2512ab1233dafeae380c"
+      },
+      {
+        "index": 10,
+        "event": "stage:investigate:decision",
+        "payload": {
+          "detail": "3 hypotheses, 13 evidence items",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "c03c5c8343871f3c189800fc0fda37c64934c62cd1be2512ab1233dafeae380c",
+        "hash": "56616b4d37219687d0644fa948d926b51871414a99a95b81ded7d7abd84f010f"
+      },
+      {
+        "index": 11,
+        "event": "stage:diagnose:decision",
+        "payload": {
+          "detail": "Root cause: Schema migration changed column name or type without updating downstream consumers | confidence=0.8 | evidence=8 | missing=3",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "56616b4d37219687d0644fa948d926b51871414a99a95b81ded7d7abd84f010f",
+        "hash": "fa58c232abfce50fd6c8ac1b8a0a0c798a22a7f03a8c61d99dc62e4695fbca28"
+      },
+      {
+        "index": 12,
+        "event": "stage:recommend:decision",
+        "payload": {
+          "detail": "Recommended code_change on migrations/20261218_001_renmail.sql | risks=3 | NOT_APPLIED",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "fa58c232abfce50fd6c8ac1b8a0a0c798a22a7f03a8c61d99dc62e4695fbca28",
+        "hash": "60c344e2be5b1fd4c814f79310a411685cd225a0e7439c133511e9a0b6cb017f"
+      },
+      {
+        "index": 13,
+        "event": "stage:advise:decision",
+        "payload": {
+          "detail": "Advisor: Treat every schema change like a public API change. | question=no | past_lesson=yes",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "60c344e2be5b1fd4c814f79310a411685cd225a0e7439c133511e9a0b6cb017f",
+        "hash": "c846cfdf14ce6ce19247f63edcdc70097c5a03eabbc7062338ea4ba474a73dbc"
+      },
+      {
+        "index": 14,
+        "event": "stage:cross_examine:decision",
+        "payload": {
+          "detail": "Cross-examination verdict=survives | cleared_suspects=1 | pending_alternatives=2",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "c846cfdf14ce6ce19247f63edcdc70097c5a03eabbc7062338ea4ba474a73dbc",
+        "hash": "03bc7bf6c52874ad744509db4889c557d261efce1520ab623c99023277d38f50"
+      },
+      {
+        "index": 15,
+        "event": "stage:package:decision",
+        "payload": {
+          "detail": "Approval package built | domain=schema | severity=critical | confidence=0.8 | status=pending | NOT APPLIED",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "03bc7bf6c52874ad744509db4889c557d261efce1520ab623c99023277d38f50",
+        "hash": "bae7ff492f83dfd678c6b0df33c4b20210db3c189e9836d8b6ec067dc328c489"
+      },
+      {
+        "index": 16,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "past_incident:pi001",
+          "summary": "[Schema migration broke downstream pipelines] Cause: Column rename in source table not propagated to downstream consumers",
+          "timestamp": "2026-11-02T09:00:00Z"
+        },
+        "prev_hash": "bae7ff492f83dfd678c6b0df33c4b20210db3c189e9836d8b6ec067dc328c489",
+        "hash": "1bdcd8e3dd70684e2e97573f4ccb2f0ff94fd46ecf3312672a88483afd112c82"
+      },
+      {
+        "index": 17,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "alert:dataproc",
+          "summary": "[critical] Pipeline orders_daily failed: schema mismatch on column 'customer_email'",
+          "timestamp": "2026-12-18T14:10:00"
+        },
+        "prev_hash": "1bdcd8e3dd70684e2e97573f4ccb2f0ff94fd46ecf3312672a88483afd112c82",
+        "hash": "904c4ab16344070c4f5d5479fbd2e25440ff16ad89ee0efc1397f1c5d15ee331"
+      },
+      {
+        "index": 18,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "log:data/incidents/incident_001_pipeline_schema_change/logs/service.log",
+          "summary": "[ERROR] Step 'load_orders' failed: column 'customer_email' not found in source schema. Expected VARCHAR, got INT.",
+          "timestamp": "2026-12-18T14:08:00"
+        },
+        "prev_hash": "904c4ab16344070c4f5d5479fbd2e25440ff16ad89ee0efc1397f1c5d15ee331",
+        "hash": "78f5b256c899203195ce2a730763761175cebcadd36c497c822f5077f7dba9e5"
+      },
+      {
+        "index": 19,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "change:ch001",
+          "summary": "[schema] Migration: ALTER TABLE orders RENAME customer_email TO user_email, change type to INT (foreign key)",
+          "timestamp": "2026-12-18T14:05:00"
+        },
+        "prev_hash": "78f5b256c899203195ce2a730763761175cebcadd36c497c822f5077f7dba9e5",
+        "hash": "e92646753632aaab0807003011f70859bb5e0f9d4ce65bb2fcce14068eaaa681"
+      },
+      {
+        "index": 20,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "pipeline:orders_daily",
+          "summary": "[failed] orders_daily: Schema mismatch: customer_email type changed from VARCHAR to INT",
+          "timestamp": "2026-12-18T14:08:00"
+        },
+        "prev_hash": "e92646753632aaab0807003011f70859bb5e0f9d4ce65bb2fcce14068eaaa681",
+        "hash": "1506acf370fb2e47d6c2d5676ad8e6c9d3275789e57cba2b254d3e0abfaa3a84"
+      },
+      {
+        "index": 21,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "alert:dataproc",
+          "summary": "[high] Downstream dashboard sales_kpi showing stale data (last updated 2h ago)",
+          "timestamp": "2026-12-18T14:35:00"
+        },
+        "prev_hash": "1506acf370fb2e47d6c2d5676ad8e6c9d3275789e57cba2b254d3e0abfaa3a84",
+        "hash": "5a820f0953cad874cf09fd68107d35027e368cdae1f00a953ffca8591dd49f20"
+      },
+      {
+        "index": 22,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "log:data/incidents/incident_001_pipeline_schema_change/logs/service.log",
+          "summary": "[ERROR] Step 'transform' skipped due to upstream failure.",
+          "timestamp": "2026-12-18T14:09:00"
+        },
+        "prev_hash": "5a820f0953cad874cf09fd68107d35027e368cdae1f00a953ffca8591dd49f20",
+        "hash": "e57317a1feebce53b789716ba69fee88b740107358b8f6d410f9237b7e0e9691"
+      },
+      {
+        "index": 23,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "log:data/incidents/incident_001_pipeline_schema_change/logs/service.log",
+          "summary": "[ERROR] Query exceeded 300s limit, job cancelled.",
+          "timestamp": "2026-12-18T14:38:00"
+        },
+        "prev_hash": "e57317a1feebce53b789716ba69fee88b740107358b8f6d410f9237b7e0e9691",
+        "hash": "612f4728ae6d37a37fc32c521f946106dfc434ea7c4e579a3b03ca6f81f0c845"
+      },
+      {
+        "index": 24,
+        "event": "human_approval_gate",
+        "payload": {
+          "agent_applied_changes": false,
+          "status": "pending"
+        },
+        "prev_hash": "612f4728ae6d37a37fc32c521f946106dfc434ea7c4e579a3b03ca6f81f0c845",
+        "hash": "1e4d2d9bb881041da55b8a10cfd0722ead484c7b7502d647148f5f6d2e7c7b88"
+      }
+    ],
+    "note": "Recompute each record hash from index+event+prev_hash+payload to verify. Any edit, deletion or reorder breaks the chain."
+  },
+  "history": {
+    "fingerprint": "4553577ae19d82e9",
+    "root_cause_class": "schema_change",
+    "seen_before_count": 0,
+    "seen_before": false,
+    "message": "First occurrence of this failure fingerprint in recorded history.",
+    "previous_incidents": []
+  },
   "approval_status": "pending",
-  "created_at": "2026-12-24T15:16:58.230251+00:00",
+  "created_at": "2026-12-26T18:29:25.058928+00:00",
   "human_approval_gate": {
     "status": "pending",
     "agent_applied_changes": false,
@@ -191,14 +514,14 @@
   },
   "reasoning_trace": {
     "incident_id": "incident_001_pipeline_schema_change",
-    "duration_seconds": 0.03,
+    "duration_seconds": 0.04,
     "total_tool_calls": 7,
     "total_llm_calls": 0,
     "total_tokens_in": 0,
     "total_tokens_out": 0,
     "steps": [
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "observe",
         "action": "decision",
         "detail": "Domain=schema Severity=critical Playbook=schema-change",
@@ -207,7 +530,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Correlating events across all sources",
@@ -216,7 +539,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading alerts",
@@ -225,7 +548,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading error/fatal logs",
@@ -234,7 +557,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading recent changes",
@@ -243,7 +566,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading pipeline execution history",
@@ -252,7 +575,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Searching past incidents for similar patterns",
@@ -261,7 +584,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "investigate",
         "action": "tool_call",
         "detail": "Reading metrics",
@@ -270,7 +593,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "investigate",
         "action": "decision",
         "detail": "1 confirmed, 0 rejected, 0 still open",
@@ -279,7 +602,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "investigate",
         "action": "decision",
         "detail": "3 hypotheses, 13 evidence items",
@@ -288,7 +611,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "diagnose",
         "action": "decision",
         "detail": "Root cause: Schema migration changed column name or type without updating downstream consumers | confidence=0.8 | evidence=8 | missing=3",
@@ -297,7 +620,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "recommend",
         "action": "decision",
         "detail": "Recommended code_change on migrations/20261218_001_renmail.sql | risks=3 | NOT_APPLIED",
@@ -306,7 +629,7 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "advise",
         "action": "decision",
         "detail": "Advisor: Treat every schema change like a public API change. | question=no | past_lesson=yes",
@@ -315,7 +638,16 @@
         "evidence": null
       },
       {
-        "ts": "2026-12-24T15:16:58Z",
+        "ts": "2026-12-26T18:29:25Z",
+        "stage": "cross_examine",
+        "action": "decision",
+        "detail": "Cross-examination verdict=survives | cleared_suspects=1 | pending_alternatives=2",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-26T18:29:25Z",
         "stage": "package",
         "action": "decision",
         "detail": "Approval package built | domain=schema | severity=critical | confidence=0.8 | status=pending | NOT APPLIED",

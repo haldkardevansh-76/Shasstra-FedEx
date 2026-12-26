@@ -95,6 +95,26 @@ SELECT *, user_email AS customer_email FROM &lt;table&gt;;
 
   
         <section>
+          <h2>Blast-radius simulation (dry-run, not applied)</h2>
+          <h3>Expected to heal after approved fix</h3><ul><li>dataproc:orders_daily: expected to recover after the approved fix and a re-run of the failed work</li><li>extract: expected to recover after the approved fix and a re-run of the failed work</li><li>load_orders: expected to recover after the approved fix and a re-run of the failed work</li><li>orders_daily: expected to recover after the approved fix and a re-run of the failed work</li><li>pipeline_success_rate: expected to recover after the approved fix and a re-run of the failed work</li><li>transform: expected to recover after the approved fix and a re-run of the failed work</li><li>Downstream readers of the renamed/changed column should parse again once the compatibility alias or query update lands.</li></ul>
+          <h3>Must recheck afterwards</h3><ul><li>Other consumers of the same table that were not in the evidence</li><li>Type-sensitive joins on the changed column (VARCHAR/INT mismatch)</li><li>Dashboards that cached the old schema</li></ul>
+          <h3>Deliberately untouched</h3><ul><li>Everything outside the proposal target (migrations/20261218_001_renmail.sql) — the fix is deliberately scoped</li><li>Historical data before the incident window</li></ul>
+          <p class="muted">Dry-run simulation derived from the blast radius and failure class. It predicts consequences for the human approver; the agent applies nothing (NOT APPLIED).</p>
+        </section>
+
+  
+        <section>
+          <h2>Cross-examination — agent vs its own diagnosis</h2>
+          <p><strong>Verdict: survives</strong></p>
+          <p>Devil&#x27;s advocate: &quot;Schema migration changed column name or type without updating downstream consumers&quot; rests on 8 cited evidence item(s) and keyword-level matching, not on reproducing the failure. Correlation in the timeline could still be coincidence, and 2 alternative(s) remain unresolved.</p>
+          <h3>Strongest counter-evidence</h3><p>Unresolved alternative: New data contract not validated before deployment (14% evidence match, neither confirmed nor rejected).</p>
+          <h3>Cleared suspects</h3><ul><li>CLEARED: [deploy] Deployed order-service v2.4.1 with new email validation — At 2026-12-18T14:03:00 it precedes the failure, but its content does not match the confirmed failure mechanism (keyword overlap: none). Timing alone is not proof — cleared unless new evidence links it to the error signature.</li></ul>
+          <h3>What would flip this verdict</h3><p>This verdict flips if the cited trigger is shown to have landed after the first failure, if a healthy component shows the identical error with no shared dependency, or if this resolves in favour of the alternative: New data contract not validated before deployment.</p>
+          <p class="muted">Diagnosis survives cross-examination at 80%: multiple independent evidence items agree and cleared suspects are named. Confidence unchanged.</p>
+        </section>
+
+  
+        <section>
           <h2>Advisor — beyond the diagnosis</h2>
           <p><strong>Treat every schema change like a public API change.</strong></p>
           <h3>Prevent this next time</h3><ul><li>Add a contract test: fail the migration in CI if any downstream query still references the old column name.</li><li>Use expand-and-contract: add the new column first, migrate readers, drop the old column only in a later release.</li><li>Announce schema changes to downstream owners before merging, not after the pipeline breaks.</li></ul>
@@ -110,11 +130,29 @@ SELECT *, user_email AS customer_email FROM &lt;table&gt;;
           <h3>Lesson from a similar past incident</h3><p>Similar past incident &#x27;Schema migration broke downstream pipelines&#x27; was resolved by: Added schema contract check before pipeline runs Check whether that fix was ever made permanent.</p><h3>Who to notify</h3><p>Notify the owners of: extract, load_orders, orders_daily, pipeline_success_rate, transform — they are in the blast radius and may see stale or missing data.</p>
         </section>
 
+  
+        <section>
+          <h2>Tamper-evident proof chain</h2>
+          <p><strong>25 links · intact: True</strong></p>
+          <p>Head hash: <code>1e4d2d9bb881041da55b8a10cfd0722e…</code></p>
+          <p class="muted">Recompute each record hash from index+event+prev_hash+payload to verify. Any edit, deletion or reorder breaks the chain. Read-only is provable,
+          not just promised.</p>
+        </section>
+
+  
+        <section>
+          <h2>Incident fingerprint &amp; history</h2>
+          <p>Fingerprint <code>4553577ae19d82e9</code> ·
+          class schema_change ·
+          seen before: 0 time(s)</p>
+          <p>First occurrence of this failure fingerprint in recorded history.</p>
+        </section>
+
   <section>
     <h2>Reasoning trace</h2>
     <table>
       <thead><tr><th>Stage</th><th>Action</th><th>Detail</th></tr></thead>
-      <tbody><tr><td>observe</td><td>decision</td><td>Domain=schema Severity=critical Playbook=schema-change</td></tr><tr><td>investigate</td><td>tool_call</td><td>Correlating events across all sources</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading alerts</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading error/fatal logs</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading recent changes</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading pipeline execution history</td></tr><tr><td>investigate</td><td>tool_call</td><td>Searching past incidents for similar patterns</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading metrics</td></tr><tr><td>investigate</td><td>decision</td><td>1 confirmed, 0 rejected, 0 still open</td></tr><tr><td>investigate</td><td>decision</td><td>3 hypotheses, 13 evidence items</td></tr><tr><td>diagnose</td><td>decision</td><td>Root cause: Schema migration changed column name or type without updating downstream consumers | confidence=0.8 | evidence=8 | missing=3</td></tr><tr><td>recommend</td><td>decision</td><td>Recommended code_change on migrations/20261218_001_renmail.sql | risks=3 | NOT_APPLIED</td></tr><tr><td>advise</td><td>decision</td><td>Advisor: Treat every schema change like a public API change. | question=no | past_lesson=yes</td></tr><tr><td>package</td><td>decision</td><td>Approval package built | domain=schema | severity=critical | confidence=0.8 | status=pending | NOT APPLIED</td></tr></tbody>
+      <tbody><tr><td>observe</td><td>decision</td><td>Domain=schema Severity=critical Playbook=schema-change</td></tr><tr><td>investigate</td><td>tool_call</td><td>Correlating events across all sources</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading alerts</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading error/fatal logs</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading recent changes</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading pipeline execution history</td></tr><tr><td>investigate</td><td>tool_call</td><td>Searching past incidents for similar patterns</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading metrics</td></tr><tr><td>investigate</td><td>decision</td><td>1 confirmed, 0 rejected, 0 still open</td></tr><tr><td>investigate</td><td>decision</td><td>3 hypotheses, 13 evidence items</td></tr><tr><td>diagnose</td><td>decision</td><td>Root cause: Schema migration changed column name or type without updating downstream consumers | confidence=0.8 | evidence=8 | missing=3</td></tr><tr><td>recommend</td><td>decision</td><td>Recommended code_change on migrations/20261218_001_renmail.sql | risks=3 | NOT_APPLIED</td></tr><tr><td>advise</td><td>decision</td><td>Advisor: Treat every schema change like a public API change. | question=no | past_lesson=yes</td></tr><tr><td>cross_examine</td><td>decision</td><td>Cross-examination verdict=survives | cleared_suspects=1 | pending_alternatives=2</td></tr><tr><td>package</td><td>decision</td><td>Approval package built | domain=schema | severity=critical | confidence=0.8 | status=pending | NOT APPLIED</td></tr></tbody>
     </table>
   </section>
 

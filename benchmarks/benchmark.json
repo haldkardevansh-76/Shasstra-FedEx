@@ -1,0 +1,110 @@
+{
+  "incidents": 10,
+  "correct": 10,
+  "accuracy": 1.0,
+  "latency_ms_median": 22.5,
+  "latency_ms_max": 49.3,
+  "proof_chains_intact": 10,
+  "rows": [
+    {
+      "incident": "incident_001_pipeline_schema_change",
+      "correct": true,
+      "false_alarm": false,
+      "diagnosis": "Schema migration changed column name or type without updating downstream consumers",
+      "confidence": 0.8,
+      "cross_examination": "survives",
+      "proof_chain_intact": true,
+      "latency_ms": 49.3
+    },
+    {
+      "incident": "incident_002_gcp_degradation",
+      "correct": true,
+      "false_alarm": false,
+      "diagnosis": "GCP service quota or limit exceeded",
+      "confidence": 0.85,
+      "cross_examination": "survives",
+      "proof_chain_intact": true,
+      "latency_ms": 22.5
+    },
+    {
+      "incident": "incident_003_auth_expiry",
+      "correct": true,
+      "false_alarm": false,
+      "diagnosis": "Service account or API credential expired",
+      "confidence": 0.64,
+      "cross_examination": "survives_weakened",
+      "proof_chain_intact": true,
+      "latency_ms": 22.9
+    },
+    {
+      "incident": "incident_004_false_alarm",
+      "correct": true,
+      "false_alarm": true,
+      "diagnosis": "False alarm \u2014 no incident",
+      "confidence": null,
+      "cross_examination": "survives",
+      "proof_chain_intact": true,
+      "latency_ms": 15.7
+    },
+    {
+      "incident": "chaos:schema_rename",
+      "correct": true,
+      "false_alarm": false,
+      "diagnosis": "Schema migration changed column name or type without updating downstream consumers",
+      "confidence": 0.65,
+      "cross_examination": "survives_weakened",
+      "proof_chain_intact": true,
+      "latency_ms": 23.6
+    },
+    {
+      "incident": "chaos:credential_expiry",
+      "correct": true,
+      "false_alarm": false,
+      "diagnosis": "Service account or API credential expired",
+      "confidence": 0.64,
+      "cross_examination": "survives_weakened",
+      "proof_chain_intact": true,
+      "latency_ms": 22.1
+    },
+    {
+      "incident": "chaos:quota_exceeded",
+      "correct": true,
+      "false_alarm": false,
+      "diagnosis": "GCP service quota or limit exceeded",
+      "confidence": 0.8,
+      "cross_examination": "survives",
+      "proof_chain_intact": true,
+      "latency_ms": 21.8
+    },
+    {
+      "incident": "chaos:latency_false_alarm",
+      "correct": true,
+      "false_alarm": true,
+      "diagnosis": "False alarm \u2014 no incident",
+      "confidence": null,
+      "cross_examination": "survives",
+      "proof_chain_intact": true,
+      "latency_ms": 16.6
+    },
+    {
+      "incident": "chaos:iam_revoked_deploy_distraction",
+      "correct": true,
+      "false_alarm": false,
+      "diagnosis": "IAM policy change revoked required permissions",
+      "confidence": 0.74,
+      "cross_examination": "survives_weakened",
+      "proof_chain_intact": true,
+      "latency_ms": 23.2
+    },
+    {
+      "incident": "chaos:data_quality_null_spike",
+      "correct": true,
+      "false_alarm": false,
+      "diagnosis": "Source data contains unexpected nulls or missing values",
+      "confidence": 0.93,
+      "cross_examination": "survives",
+      "proof_chain_intact": true,
+      "latency_ms": 21.6
+    }
+  ]
+}

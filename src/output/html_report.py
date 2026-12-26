@@ -99,6 +99,59 @@ def to_html(pkg, trace: dict | None = None) -> str:
           {extra}
         </section>"""
 
+    cross_html = ""
+    if getattr(pkg, "cross_examination", None):
+        c = pkg.cross_examination
+        cleared = [f"CLEARED: {x.suspect} — {x.reason}"
+                   for x in c.cleared_suspects]
+        cross_html = f"""
+        <section>
+          <h2>Cross-examination — agent vs its own diagnosis</h2>
+          <p><strong>Verdict: {_e(c.verdict.replace('_', ' '))}</strong></p>
+          <p>{_e(c.attack)}</p>
+          <h3>Strongest counter-evidence</h3><p>{_e(c.strongest_counter_evidence)}</p>
+          <h3>Cleared suspects</h3>{_list(cleared, "No suspect needed clearing.")}
+          <h3>What would flip this verdict</h3><p>{_e(c.flip_condition)}</p>
+          <p class="muted">{_e(c.adjusted_confidence_note)}</p>
+        </section>"""
+
+    sim_html = ""
+    if getattr(pkg, "blast_radius_simulation", None):
+        sim = pkg.blast_radius_simulation
+        sim_html = f"""
+        <section>
+          <h2>Blast-radius simulation (dry-run, not applied)</h2>
+          <h3>Expected to heal after approved fix</h3>{_list(sim.heals, "Nothing — no fix proposed.")}
+          <h3>Must recheck afterwards</h3>{_list(sim.recheck)}
+          <h3>Deliberately untouched</h3>{_list(sim.untouched)}
+          <p class="muted">{_e(sim.note)}</p>
+        </section>"""
+
+    proof_html = ""
+    if getattr(pkg, "proof_chain", None):
+        pc = pkg.proof_chain
+        proof_html = f"""
+        <section>
+          <h2>Tamper-evident proof chain</h2>
+          <p><strong>{_e(pc.get('links'))} links · intact: {_e(pc.get('intact'))}</strong></p>
+          <p>Head hash: <code>{_e(str(pc.get('head', ''))[:32])}…</code></p>
+          <p class="muted">{_e(pc.get('note', ''))} Read-only is provable,
+          not just promised.</p>
+        </section>"""
+
+    history_html = ""
+    if getattr(pkg, "history", None):
+        h = pkg.history
+        history_html = f"""
+        <section>
+          <h2>Incident fingerprint &amp; history</h2>
+          <p>Fingerprint <code>{_e(h.get('fingerprint'))}</code> ·
+          class {_e(h.get('root_cause_class'))} ·
+          seen before: {_e(h.get('seen_before_count'))} time(s)</p>
+          <p>{_e(h.get('message', ''))}</p>
+        </section>"""
+
+
     trace_rows = ""
     if trace:
         for step in trace.get("steps", []):
@@ -183,7 +236,15 @@ def to_html(pkg, trace: dict | None = None) -> str:
 
   {rec_html}
 
+  {sim_html}
+
+  {cross_html}
+
   {advice_html}
+
+  {proof_html}
+
+  {history_html}
 
   <section>
     <h2>Reasoning trace</h2>
