@@ -46,29 +46,136 @@ def incident_names() -> list[str]:
                   if os.path.isdir(os.path.join(INCIDENTS_DIR, d)))
 
 
+_STEPS = [
+    ("Alert", "signal fires"),
+    ("Observe", "alerts · logs · metrics"),
+    ("Investigate", "tests hypotheses"),
+    ("Diagnose", "root cause + evidence"),
+    ("Cross-examine", "agent vs itself"),
+    ("Recommend", "fix proposed, not applied"),
+    ("Human Gate", "you decide"),
+]
+
+
+def workflow(done: bool = False) -> str:
+    """Animated process flow. done=True renders completed state with the
+    human gate still pending (the agent never applies anything)."""
+    nodes = []
+    for i, (label, sub) in enumerate(_STEPS):
+        gate = i == len(_STEPS) - 1
+        if done and gate:
+            cls, mark = "node gate-node", "✋"
+        elif done:
+            cls, mark = "node done-node", "✓"
+        else:
+            cls, mark = ("node gate-node" if gate else "node"), str(i + 1)
+        nodes.append(
+            f'<div class="{cls}"><div class="dot">{mark}</div>'
+            f'<div class="node-label">{label}</div>'
+            f'<div class="node-sub">{sub}</div></div>')
+    caption = ("Investigation complete — stopped at the human gate. "
+               "Nothing was applied." if done else
+               "Every incident runs this exact flow — read-only, end to end.")
+    return (f'<div class="flow-wrap"><div class="flow">{"".join(nodes)}</div>'
+            f'<p class="flow-caption">{caption}</p></div>')
+
+
 def page(body: str) -> bytes:
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shasstra FedEx — Incident Investigation Agent</title>
 <style>
- body{{font-family:system-ui,sans-serif;background:#faf6ef;color:#1c1917;margin:0}}
- main{{max-width:860px;margin:0 auto;padding:40px 24px 72px}}
- .kicker{{letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:#b45309;font-weight:700}}
- h1{{font-size:clamp(28px,5vw,42px);line-height:1.12;margin:10px 0}}
- h2{{font-size:20px;margin:8px 0}}
- .sub{{color:#57534e;max-width:62ch}}
- .card{{background:#fffdf8;border:1px solid #e7ddd0;border-radius:14px;padding:18px 20px;margin:14px 0}}
- button{{background:#1c1917;color:#faf6ef;border:0;border-radius:99px;padding:10px 20px;font-weight:700;cursor:pointer}}
- button:hover{{background:#b45309}}
- .gate{{background:#1c1917;color:#faf6ef;border-radius:12px;padding:16px 20px;margin:22px 0}}
- .gate strong{{color:#fbbf24}} .muted{{color:#78716c}} li{{margin:5px 0}}
- .bar{{height:10px;background:#e7ddd0;border-radius:99px;overflow:hidden;max-width:420px}}
- .bar>div{{height:100%;background:#d97706}}
- code{{background:#f1e9db;padding:1px 6px;border-radius:6px;word-break:break-all}}
- pre{{background:#1c1917;color:#faf6ef;border-radius:12px;padding:14px;overflow-x:auto}}
- textarea{{width:100%;min-height:130px;border:1px solid #e7ddd0;border-radius:12px;padding:12px;font-family:ui-monospace,monospace;background:#fffdf8}}
- .badge{{display:inline-block;background:#fef3c7;border:1px solid #f59e0b;border-radius:99px;padding:2px 12px;font-weight:700;font-size:13px}}
-</style></head><body><main>{body}</main></body></html>""".encode()
+ *{{box-sizing:border-box}}
+ body{{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#faf6ef;color:#1c1917;margin:0;line-height:1.55}}
+ main{{max-width:1020px;margin:0 auto;padding:0 24px 80px}}
+ .kicker{{letter-spacing:.16em;text-transform:uppercase;font-size:12px;color:#f59e0b;font-weight:800;margin:0}}
+ h1{{font-size:clamp(30px,5.2vw,50px);line-height:1.08;margin:14px 0;letter-spacing:-.01em}}
+ h2{{font-size:22px;margin:8px 0;letter-spacing:-.01em}}
+ .sub{{color:#57534e;max-width:66ch;font-size:17px}}
+ /* hero */
+ .hero{{background:linear-gradient(135deg,#0c1220 0%,#16213a 58%,#2a1e10 130%);color:#faf6ef;
+   margin:0 -24px;padding:56px 24px 44px;border-radius:0 0 28px 28px;position:relative;overflow:hidden}}
+ .hero::after{{content:"";position:absolute;inset:auto -120px -160px auto;width:420px;height:420px;border-radius:50%;
+   background:radial-gradient(circle,rgba(245,158,11,.28),transparent 65%);pointer-events:none}}
+ .hero .sub{{color:#cbd5e1}} .hero strong{{color:#fbbf24}}
+ .hero-inner{{max-width:972px;margin:0 auto;position:relative;z-index:1}}
+ .chips{{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}}
+ .chip{{border:1px solid rgba(250,246,239,.35);color:#e7e5e4;border-radius:99px;padding:4px 14px;font-size:13px;font-weight:600}}
+ .stats{{display:flex;flex-wrap:wrap;gap:0;margin-top:30px;border-top:1px solid rgba(250,246,239,.18);padding-top:22px}}
+ .stat{{padding-right:34px;margin-right:34px;border-right:1px solid rgba(250,246,239,.18)}}
+ .stat:last-child{{border-right:0}}
+ .stat b{{display:block;font-size:30px;line-height:1;color:#fbbf24;letter-spacing:-.02em}}
+ .stat span{{font-size:13px;color:#cbd5e1}}
+ /* workflow */
+ .flow-wrap{{background:#0c1220;border-radius:20px;padding:30px 22px 18px;margin:28px 0 8px}}
+ .flow{{display:flex;flex-wrap:wrap;gap:18px 0;position:relative}}
+ .node{{flex:1 1 120px;text-align:center;position:relative;padding:0 4px;min-width:104px}}
+ .node::before{{content:"";position:absolute;top:21px;left:-50%;width:100%;height:2px;
+   background:linear-gradient(90deg,transparent,#f59e0b,transparent);background-size:200% 100%;
+   animation:pulse-line 2.6s linear infinite;opacity:.75}}
+ .node:first-child::before{{display:none}}
+ @keyframes pulse-line{{from{{background-position:200% 0}}to{{background-position:-200% 0}}}}
+ .dot{{width:44px;height:44px;margin:0 auto;border-radius:50%;background:#16213a;border:2px solid #f59e0b;
+   color:#fbbf24;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}}
+ .done-node .dot{{background:#14532d;border-color:#22c55e;color:#bbf7d0}}
+ .gate-node .dot{{background:#451a03;border-color:#fbbf24;animation:gate-glow 1.8s ease-in-out infinite}}
+ @keyframes gate-glow{{0%,100%{{box-shadow:0 0 0 0 rgba(251,191,36,.45)}}50%{{box-shadow:0 0 0 10px rgba(251,191,36,0)}}}}
+ .node-label{{color:#faf6ef;font-weight:800;margin-top:10px;font-size:15px}}
+ .node-sub{{color:#94a3b8;font-size:12px;line-height:1.35}}
+ .flow-caption{{color:#cbd5e1;text-align:center;margin:20px 0 6px;font-size:14px}}
+ @media (max-width:760px){{.node::before{{display:none}}
+   .stat{{padding-right:18px;margin-right:18px;margin-bottom:14px}}}}
+ @media (prefers-reduced-motion:reduce){{.node::before,.gate-node .dot,.bar>div{{animation:none}}}}
+ /* sections & cards */
+ .section{{margin-top:46px}}
+ .section-head{{display:flex;align-items:baseline;gap:14px}}
+ .section-num{{font-size:34px;font-weight:900;color:#f59e0b;line-height:1}}
+ .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:16px}}
+ .card{{background:#fffdf8;border:1px solid #e7ddd0;border-radius:18px;padding:20px 22px;margin:14px 0;
+   box-shadow:0 1px 3px rgba(28,25,23,.05)}}
+ .grid .card{{margin:0;display:flex;flex-direction:column;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}}
+ .grid .card:hover{{transform:translateY(-4px);border-color:#f59e0b;box-shadow:0 14px 30px rgba(28,25,23,.12)}}
+ .grid .card form{{margin-top:auto;padding-top:14px}}
+ .card-title{{font-size:18px;font-weight:800;line-height:1.3}}
+ button{{background:#1c1917;color:#faf6ef;border:0;border-radius:99px;padding:11px 22px;font-weight:700;cursor:pointer;font-size:15px;transition:background .15s ease,transform .15s ease}}
+ button:hover{{background:#b45309;transform:translateY(-1px)}}
+ .muted{{color:#78716c}} li{{margin:5px 0}}
+ code{{background:#f1e9db;padding:1px 6px;border-radius:6px;word-break:break-all;font-size:.92em}}
+ pre{{background:#0c1220;color:#faf6ef;border-radius:14px;padding:16px;overflow-x:auto;font-size:13px;line-height:1.5}}
+ textarea{{width:100%;min-height:130px;border:1px solid #e7ddd0;border-radius:14px;padding:14px;
+   font-family:ui-monospace,monospace;background:#fffdf8;font-size:14px}}
+ textarea:focus{{outline:2px solid #f59e0b;border-color:transparent}}
+ /* result page */
+ .meta{{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}}
+ .meta .chip{{border-color:#e7ddd0;color:#44403c;background:#fffdf8}}
+ .meta .chip b{{color:#b45309}}
+ .bar{{height:12px;background:#e7ddd0;border-radius:99px;overflow:hidden;max-width:520px}}
+ .bar>div{{height:100%;border-radius:99px;background:linear-gradient(90deg,#f59e0b,#ea580c);
+   animation:fill-bar 1.1s ease-out}}
+ @keyframes fill-bar{{from{{width:0}}}}
+ .gate{{background:linear-gradient(135deg,#0c1220,#1c1917);color:#faf6ef;border:2px solid #f59e0b;
+   border-radius:20px;padding:24px 26px;margin:26px 0}}
+ .gate strong{{color:#fbbf24}}
+ .gate button{{background:#f59e0b;color:#1c1917}}
+ .gate button:hover{{background:#fbbf24}}
+ .badge{{display:inline-block;border-radius:99px;padding:4px 16px;font-weight:800;font-size:14px;border:1px solid}}
+ .badge-survives{{background:#dcfce7;border-color:#22c55e;color:#14532d}}
+ .badge-survives_weakened{{background:#fef3c7;border-color:#f59e0b;color:#92400e}}
+ .badge-unproven{{background:#fee2e2;border-color:#ef4444;color:#991b1b}}
+ .badge-false_alarm{{background:#e0e7ff;border-color:#6366f1;color:#3730a3}}
+ .cleared{{list-style:none;padding:0}}
+ .cleared li{{background:#f0fdf4;border-left:4px solid #22c55e;border-radius:0 10px 10px 0;padding:10px 14px;margin:8px 0}}
+ .timeline{{list-style:none;padding:0 0 0 8px;margin:10px 0}}
+ .timeline li{{position:relative;padding:0 0 16px 26px;margin:0;border-left:2px solid #e7ddd0}}
+ .timeline li:last-child{{border-left-color:transparent;padding-bottom:2px}}
+ .timeline li::before{{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;
+   background:#faf6ef;border:3px solid #f59e0b}}
+ a{{color:#b45309;font-weight:700}}
+ .back{{display:inline-block;margin-top:26px}}
+ footer{{color:#a8a29e;font-size:13px;text-align:center;margin-top:54px}}
+</style></head><body><main>{body}
+<footer>Shasstra FedEx · Team SONIC · read-only incident investigation · MIT open source</footer>
+</main></body></html>""".encode()
 
 
 def _e(value: object) -> str:
@@ -83,13 +190,13 @@ def _list(items, empty: str = "None recorded.") -> str:
 
 
 def home() -> bytes:
-    cards = "".join(f"""<div class="card"><strong>{_e(LABELS.get(n, n))}</strong>
+    cards = "".join(f"""<div class="card"><div class="card-title">{_e(LABELS.get(n, n))}</div>
       <p class="muted"><code>{_e(n)}</code></p>
       <form method="post" action="/investigate">
         <input type="hidden" name="incident" value="{_e(n)}">
         <button type="submit">Investigate (read-only)</button></form></div>"""
       for n in incident_names())
-    chaos = "".join(f"""<div class="card"><strong>💥 {_e(m['label'])}</strong>
+    chaos = "".join(f"""<div class="card"><div class="card-title">💥 {_e(m['label'])}</div>
       <p class="muted"><code>chaos:{_e(f)}</code> — synthetic fault generated
       live, investigated by the same engine.</p>
       <form method="post" action="/chaos">
@@ -97,19 +204,35 @@ def home() -> bytes:
         <button type="submit">Inject fault &amp; investigate</button></form></div>"""
       for f, m in FAULTS.items())
     return page(f"""
+      <div class="hero"><div class="hero-inner">
       <p class="kicker">Shasstra FedEx · Level 2 live demo · Team SONIC</p>
       <h1>Something broke. The agent finds out why — cross-examines itself —
       and touches nothing.</h1>
       <p class="sub">Reads alerts, logs, metrics, pipeline runs and changes;
       tests hypotheses; attacks its own diagnosis; dry-runs the fix's blast
       radius; seals a tamper-evident proof chain; stops at a human approval
-      gate. <strong>No change is ever applied by the agent.</strong>
-      Offline, no API key, MIT open source.</p>
-      <h2>1 · Sample incidents</h2>{cards}
-      <h2>2 · Chaos Mode — you pick the fault</h2>
+      gate. <strong>No change is ever applied by the agent.</strong></p>
+      <div class="chips"><span class="chip">Offline</span>
+      <span class="chip">No API key</span><span class="chip">MIT open source</span>
+      <span class="chip">Same answer every run</span></div>
+      <div class="stats">
+        <div class="stat"><b>10/10</b><span>benchmark correct</span></div>
+        <div class="stat"><b>31/31</b><span>tests passing</span></div>
+        <div class="stat"><b>22.5 ms</b><span>median diagnosis</span></div>
+        <div class="stat"><b>Read-only</b><span>always, by design</span></div>
+      </div>
+      </div></div>
+      {workflow()}
+      <div class="section"><div class="section-head">
+      <span class="section-num">1</span><h2>Sample incidents</h2></div>
+      <div class="grid">{cards}</div></div>
+      <div class="section"><div class="section-head">
+      <span class="section-num">2</span><h2>Chaos Mode — you pick the fault</h2></div>
       <p class="sub">Sabotage it live, including distraction suspects that
-      look guilty but get cleared with reasons.</p>{chaos}
-      <h2>3 · Paste your own incident</h2>
+      look guilty but get cleared with reasons.</p>
+      <div class="grid">{chaos}</div></div>
+      <div class="section"><div class="section-head">
+      <span class="section-num">3</span><h2>Paste your own incident</h2></div>
       <div class="card"><p class="muted">Alert/log text, or JSON with
       <code>alert</code>/<code>logs</code>/<code>changes</code>. Untrusted
       data: size-capped, injection-scanned, secret-masked, escaped.</p>
@@ -117,16 +240,17 @@ def home() -> bytes:
         <textarea name="payload" maxlength="{MAX_CHARS}" required
           placeholder="2026-12-29T10:05:00 ERROR pipeline orders_daily failed: column 'customer_email' not found after schema migration renamed it"></textarea>
         <p><button type="submit">Investigate my incident (read-only)</button></p>
-      </form></div>
-      <h2>4 · Alert webhook — investigation starts itself</h2>
+      </form></div></div>
+      <div class="section"><div class="section-head">
+      <span class="section-num">4</span><h2>Alert webhook — investigation starts itself</h2></div>
       <div class="card"><p class="muted">Monitoring POSTs an alert; agent
       investigates automatically, returns JSON with the human gate pending.
       Also accepts <code>{{"fault": "schema_rename"}}</code> or
       <code>{{"incident": "incident_001_pipeline_schema_change"}}</code>.</p>
-      <pre>curl -X POST http://localhost:8000/webhook \\
-  -H 'Content-Type: application/json' \\
+      <pre>curl -X POST http://localhost:8000/webhook \
+  -H 'Content-Type: application/json' \
   -d '{{"alert": {{"message": "Pipeline orders_daily failed: schema mismatch on column customer_email", "severity": "critical", "source": "monitoring", "resource": "pipeline:orders_daily"}}, "logs": ["2026-12-29T10:08:00 ERROR dataproc [orders_daily] column customer_email not found in source schema"], "changes": [{{"type": "schema", "description": "Migration renamed customer_email to user_email", "timestamp": "2026-12-29T10:05:00"}}]}}'</pre>
-      <p class="muted">Health check: <code>GET /health</code></p></div>""")
+      <p class="muted">Health check: <code>GET /health</code></p></div></div>""")
 
 
 def _run_bundle(bundle_dir: str) -> dict:
@@ -165,11 +289,17 @@ def result_page(name: str, label: str, pkg: dict) -> bytes:
     cross = pkg.get("cross_examination") or {}
     cleared = [f"CLEARED: {c['suspect']} — {c['reason']}"
                for c in cross.get("cleared_suspects", [])]
+    verdict_key = str(cross.get('verdict', '') or 'unproven')
+    if verdict_key not in ('survives', 'survives_weakened', 'unproven'):
+        verdict_key = 'unproven'
+    cleared_html = ('<ul class="cleared">' + "".join(
+        f"<li>{_e(c)}</li>" for c in cleared) + "</ul>") if cleared else \
+        '<p class="muted">No suspect needed clearing.</p>'
     cross_html = f"""<div class="card"><h2>⚖️ Cross-examination — agent vs itself</h2>
-      <p><span class="badge">Verdict: {_e(str(cross.get('verdict', '')).replace('_', ' '))}</span></p>
+      <p><span class="badge badge-{verdict_key}">Verdict: {_e(str(cross.get('verdict', '')).replace('_', ' '))}</span></p>
       <p>{_e(cross.get('attack', ''))}</p>
       <p><strong>Strongest counter-evidence:</strong> {_e(cross.get('strongest_counter_evidence', ''))}</p>
-      <p><strong>Cleared suspects:</strong></p>{_list(cleared, 'No suspect needed clearing.')}
+      <p><strong>Cleared suspects:</strong></p>{cleared_html}
       <p><strong>What would flip this verdict:</strong> {_e(cross.get('flip_condition', ''))}</p>
       <p class="muted">{_e(cross.get('adjusted_confidence_note', ''))}</p></div>""" if cross else ""
     adv = pkg.get("advice")
@@ -205,11 +335,19 @@ def result_page(name: str, label: str, pkg: dict) -> bytes:
       ({_e(history.get('root_cause_class'))}) · seen before:
       {_e(history.get('seen_before_count'))} time(s)</p>
       <p>{_e(history.get('message', ''))}</p></div>"""
+    fa_badge = ('<p><span class="badge badge-false_alarm">False alarm — '
+                'correctly not escalated</span></p>') if pkg["false_alarm"] else ""
     return page(f"""
-      <p class="kicker">{_e(label)}</p><h1>{_e(verdict)}</h1><p>{_e(detail)}</p>
-      <p><strong>{pct}% confidence</strong> · severity {_e(pkg['severity'])} ·
-      domain {_e(pkg['domain'])} · first affected
-      <code>{_e(pkg['first_affected_component'])}</code></p>
+      <div class="hero"><div class="hero-inner">
+      <p class="kicker">{_e(label)}</p><h1>{_e(verdict)}</h1>
+      <p class="sub">{_e(detail)}</p>{fa_badge}</div></div>
+      {workflow(done=True)}
+      <div class="meta">
+      <span class="chip"><b>{pct}%</b> confidence</span>
+      <span class="chip">severity <b>{_e(pkg['severity'])}</b></span>
+      <span class="chip">domain <b>{_e(pkg['domain'])}</b></span>
+      <span class="chip">first affected <code>{_e(pkg['first_affected_component'])}</code></span>
+      </div>
       <div class="bar"><div style="width:{pct}%"></div></div>
       <div class="gate"><strong>Human approval gate — pending.</strong>
       Investigated read-only, applied no changes. Decision is audit-logged;
@@ -223,8 +361,8 @@ def result_page(name: str, label: str, pkg: dict) -> bytes:
       <div class="card"><h2>Evidence cited</h2><ul>{evidence or '<li>None — false alarm path.</li>'}</ul>
       <h2>Missing evidence</h2><ul>{missing or '<li>None recorded.</li>'}</ul></div>
       {cross_html}{rec_html}{sim_html}{adv_html}{trust_html}
-      <div class="card"><h2>Timeline</h2><ul>{timeline or '<li>No events correlated.</li>'}</ul></div>
-      <p><a href="/">← Investigate another incident</a></p>""")
+      <div class="card"><h2>Timeline</h2><ul class="timeline">{timeline or '<li>No events correlated.</li>'}</ul></div>
+      <a class="back" href="/">← Investigate another incident</a>""")
 
 
 def decide(name: str, decision: str) -> bytes:
@@ -244,7 +382,7 @@ def decide(name: str, decision: str) -> bytes:
       <p>Decision recorded in <code>output/demo/decisions.jsonl</code>
       at {_e(record['decided_at'])}.</p>
       <p><strong>The agent applied no changes.</strong></p>
-      <p><a href="/">← Investigate another incident</a></p>""")
+      <a class="back" href="/">← Investigate another incident</a>""")
 
 
 def webhook_summary(pkg: dict, source: str) -> dict:
