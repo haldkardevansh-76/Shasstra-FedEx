@@ -173,6 +173,34 @@ def page(body: str) -> bytes:
  a{{color:#b45309;font-weight:700}}
  .back{{display:inline-block;margin-top:26px}}
  footer{{color:#a8a29e;font-size:13px;text-align:center;margin-top:54px}}
+ /* analysis loading overlay — solid, fully opaque */
+ #loading-overlay{{position:fixed;inset:0;z-index:9999;background:#0c1220;
+   background:linear-gradient(150deg,#0c1220 0%,#16213a 62%,#2a1e10 135%);
+   color:#faf6ef;display:flex;align-items:center;justify-content:center;padding:28px 22px;overflow-y:auto}}
+ #loading-overlay[hidden]{{display:none!important}}
+ .loading-inner{{max-width:920px;width:100%;text-align:center}}
+ .loading-inner h2{{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:12px 0 8px}}
+ .loading-stage-text{{color:#fbbf24;font-size:clamp(16px,2.6vw,20px);font-weight:700;min-height:1.5em;margin:6px 0 4px}}
+ .loading-note{{color:#94a3b8;font-size:14px;margin:0}}
+ .loading-flow{{display:flex;flex-wrap:wrap;gap:22px 0;margin:40px 0 34px}}
+ .lnode{{flex:1 1 130px;min-width:118px;text-align:center;position:relative;padding:0 4px;opacity:.38;transition:opacity .3s ease}}
+ .lnode::before{{content:"";position:absolute;top:25px;left:-50%;width:100%;height:2px;background:#334155}}
+ .lnode:first-child::before{{display:none}}
+ .lnode .ldot{{width:52px;height:52px;margin:0 auto;border-radius:50%;background:#16213a;border:2px solid #475569;
+   color:#94a3b8;font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;
+   transition:background .3s ease,border-color .3s ease,color .3s ease,transform .3s ease}}
+ .lnode.active{{opacity:1}}
+ .lnode.active .ldot{{border-color:#fbbf24;color:#fbbf24;transform:scale(1.14);
+   box-shadow:0 0 0 8px rgba(251,191,36,.16),0 0 28px rgba(245,158,11,.45)}}
+ .lnode.done{{opacity:1}}
+ .lnode.done .ldot{{background:#14532d;border-color:#22c55e;color:#bbf7d0}}
+ .lnode .node-label{{margin-top:12px}}
+ .loading-bar-wrap{{max-width:560px;margin:0 auto}}
+ .loading-bar{{height:12px;background:#1e293b;border-radius:99px;overflow:hidden}}
+ .loading-bar>div{{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#f59e0b,#ea580c)}}
+ .loading-pct{{font-size:15px;font-weight:800;color:#fbbf24;margin-top:12px;letter-spacing:.04em}}
+ @media (max-width:760px){{.lnode::before{{display:none}}.lnode{{flex-basis:31%}}}}
+ @media (prefers-reduced-motion:reduce){{.lnode,.lnode .ldot{{transition:none}}}}
 </style></head><body><main>{body}
 <footer>Shasstra FedEx · Team SONIC · read-only incident investigation · MIT open source</footer>
 </main></body></html>""".encode()
@@ -187,6 +215,87 @@ def _list(items, empty: str = "None recorded.") -> str:
     if not items:
         return f'<p class="muted">{_e(empty)}</p>'
     return "<ul>" + "".join(f"<li>{_e(i)}</li>" for i in items) + "</ul>"
+
+
+_LOADING_STAGES = [
+    ("Observe", "alerts · logs · metrics", "Reading alerts, logs, metrics…"),
+    ("Investigate", "tests hypotheses", "Testing hypotheses against evidence…"),
+    ("Diagnose", "root cause + evidence", "Pinpointing the root cause…"),
+    ("Cross-examine", "agent vs itself", "Attacking my own diagnosis…"),
+    ("Recommend", "fix proposed, not applied", "Dry-running the fix's blast radius…"),
+    ("Human Gate", "you decide", "Sealing proof chain — stopping for human approval…"),
+]
+
+
+def loading_overlay() -> str:
+    """Solid full-screen analysis screen shown while an investigation
+    form submits. Pure inline JS/CSS; without JS forms submit normally."""
+    nodes = "".join(
+        f'<div class="lnode"><div class="ldot">{i + 1}</div>'
+        f'<div class="node-label">{label}</div>'
+        f'<div class="node-sub">{sub}</div></div>'
+        for i, (label, sub, _text) in enumerate(_LOADING_STAGES))
+    texts = json.dumps([t for _l, _s, t in _LOADING_STAGES])
+    return f"""
+      <div id="loading-overlay" hidden role="status" aria-live="polite"
+        aria-label="Investigation in progress">
+        <div class="loading-inner">
+          <p class="kicker">Shasstra FedEx · investigating</p>
+          <h2>Analysing the incident</h2>
+          <p class="loading-stage-text" id="loading-stage-text"></p>
+          <p class="loading-note">Read-only investigation — nothing will be applied.</p>
+          <div class="loading-flow">{nodes}</div>
+          <div class="loading-bar-wrap">
+            <div class="loading-bar"><div id="loading-bar-fill"></div></div>
+            <div class="loading-pct" id="loading-pct">0%</div>
+          </div>
+        </div>
+      </div>
+      <script>
+      (function () {{
+        var overlay = document.getElementById('loading-overlay');
+        var fill = document.getElementById('loading-bar-fill');
+        var pct = document.getElementById('loading-pct');
+        var stageText = document.getElementById('loading-stage-text');
+        var nodes = overlay.querySelectorAll('.lnode');
+        var texts = {texts};
+        var busy = false;
+        var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var DURATION = reduced ? 120 : 1800;
+        function run(form) {{
+          overlay.hidden = false;
+          document.body.style.overflow = 'hidden';
+          var start = null;
+          function frame(now) {{
+            if (start === null) start = now;
+            var p = Math.min((now - start) / DURATION, 1);
+            var active = Math.min(Math.floor(p * texts.length), texts.length - 1);
+            for (var i = 0; i < nodes.length; i++) {{
+              nodes[i].classList.toggle('done', i < active || p >= 1);
+              nodes[i].classList.toggle('active', i === active && p < 1);
+              if (i < active || p >= 1) nodes[i].querySelector('.ldot').textContent = '✓';
+            }}
+            stageText.textContent = texts[active];
+            fill.style.width = Math.round(p * 100) + '%';
+            pct.textContent = Math.round(p * 100) + '%';
+            if (p < 1) {{ requestAnimationFrame(frame); }}
+            else {{ form.submit(); }}  /* overlay stays up until result loads */
+          }}
+          requestAnimationFrame(frame);
+        }}
+        ['/investigate', '/chaos', '/paste'].forEach(function (action) {{
+          document.querySelectorAll('form[action="' + action + '"]').forEach(function (form) {{
+            form.addEventListener('submit', function (event) {{
+              event.preventDefault();
+              if (busy) return;
+              busy = true;
+              document.querySelectorAll('button').forEach(function (b) {{ b.disabled = true; }});
+              run(form);
+            }});
+          }});
+        }});
+      }})();
+      </script>"""
 
 
 def home() -> bytes:
@@ -250,7 +359,8 @@ def home() -> bytes:
       <pre>curl -X POST http://localhost:8000/webhook \
   -H 'Content-Type: application/json' \
   -d '{{"alert": {{"message": "Pipeline orders_daily failed: schema mismatch on column customer_email", "severity": "critical", "source": "monitoring", "resource": "pipeline:orders_daily"}}, "logs": ["2026-12-29T10:08:00 ERROR dataproc [orders_daily] column customer_email not found in source schema"], "changes": [{{"type": "schema", "description": "Migration renamed customer_email to user_email", "timestamp": "2026-12-29T10:05:00"}}]}}'</pre>
-      <p class="muted">Health check: <code>GET /health</code></p></div></div>""")
+      <p class="muted">Health check: <code>GET /health</code></p></div></div>
+      {loading_overlay()}""")
 
 
 def _run_bundle(bundle_dir: str) -> dict:
