@@ -5,6 +5,8 @@ An agentic workflow that takes an abnormal signal from a data platform and works
 It investigates **read-only**, recommends a fix, and then **stops at a human approval
 gate. No change is ever applied by the agent.**
 
+**▶ Live demo: https://shasstra-fedex.onrender.com/** (free tier sleeps when idle — first click may take 30–60 s to wake)
+
 Built for the Shaastra hackathon (FedEx problem statement):
 Level 1 = detection + root-cause diagnosis · Level 2 = full solution with
 remediation recommendation, approval package, and live demo.
@@ -22,7 +24,7 @@ python -m src.run data/incidents/incident_001_pipeline_schema_change --level 2 -
 ```
 
 Outputs land in `output/`: a JSON approval package, a self-contained HTML report,
-and a reasoning trace. A ready-made example is committed in [`examples/`](examples/).
+and a reasoning trace. Ready-made approval packages (JSON + HTML + reasoning trace) for all four sample incidents are committed in [`examples/`](examples/). Design document: [`DESIGN.md`](DESIGN.md) · Usage declaration: [`USAGE-DECLARATION.md`](USAGE-DECLARATION.md).
 
 ### Live demo (frontend)
 
@@ -126,7 +128,7 @@ src/output/           JSON approval package + HTML report
 playbooks/            5 failure-class YAML playbooks
 data/incidents/       4 sample incident bundles (alerts/logs/metrics/changes/…)
 examples/             committed sample output for incident 001
-tests/                13 offline tests (diagnosis, false alarm, guardrails, gate, advisor)
+tests/                31 offline tests (diagnosis, false alarm, guardrails, gate, advisor)
 ```
 
 ## Level 2 — the trust layers other agents skip

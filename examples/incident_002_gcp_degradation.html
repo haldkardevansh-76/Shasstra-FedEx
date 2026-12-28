@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shasstra FedEx — incident_002_gcp_degradation</title>
+<style>
+  :root { color-scheme: light; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0;
+         background: #faf6ef; color: #1c1917; line-height: 1.55; }
+  main { max-width: 880px; margin: 0 auto; padding: 40px 24px 72px; }
+  .kicker { letter-spacing: .14em; text-transform: uppercase; font-size: 12px; color: #b45309; font-weight: 700; }
+  h1 { font-size: clamp(26px, 4.5vw, 40px); line-height: 1.15; margin: 10px 0 12px; }
+  h2 { font-size: 20px; margin: 40px 0 10px; border-top: 1px solid #e7ddd0; padding-top: 24px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  .gate { background: #1c1917; color: #faf6ef; border-radius: 12px; padding: 16px 20px; margin: 24px 0; }
+  .gate strong { color: #fbbf24; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; color: #57534e; font-size: 14px; }
+  .bar { height: 10px; background: #e7ddd0; border-radius: 99px; overflow: hidden; max-width: 420px; }
+  .bar > div { height: 100%; background: #d97706; width: 85%; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e7ddd0; vertical-align: top; }
+  .badge { padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #e7ddd0; }
+  .badge.confirmed { background: #bbf7d0; } .badge.rejected { background: #fecaca; }
+  .badge.pending { background: #fde68a; }
+  .muted { color: #78716c; } code, pre { background: #f1e9db; border-radius: 6px; }
+  code { padding: 1px 6px; } pre { padding: 14px; overflow-x: auto; white-space: pre-wrap; }
+  footer { margin-top: 48px; color: #78716c; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">Shasstra FedEx · Read-only incident investigation</p>
+  <h1>GCP service quota or limit exceeded</h1>
+  <p>Likely trigger (2026-12-18T13:00:00): [infra] Increased traffic: Black Friday campaign started, 4x expected load That change precedes the failure symptoms and matches the confirmed hypothesis.</p>
+  <div class="meta">
+    <span>Incident: <strong>incident_002_gcp_degradation</strong></span>
+    <span>Domain: <strong>gcp</strong></span>
+    <span>Severity: <strong>critical</strong></span>
+    <span>First affected: <strong>cloudrun:api-gateway</strong></span>
+  </div>
+
+  <div class="gate">
+    <strong>Human approval gate — pending.</strong>
+    This agent investigated read-only and applied no changes.
+    A human must approve, reject, or request more investigation.
+  </div>
+
+  <section>
+    <h2>What was observed</h2>
+    <p>3 alerts, 2 error logs, 0 failed pipelines; last change: Increased traffic: Black Friday campaign started, 4x expected load</p>
+    <h3>Blast radius</h3><p class="muted">No downstream components identified.</p>
+  </section>
+
+  <section>
+    <h2>Root cause &amp; confidence</h2>
+    <p><strong>85% confidence</strong></p>
+    <div class="bar" role="img" aria-label="Confidence 85 percent"><div></div></div>
+    <h3>Causal chain</h3><ul><li>Trigger: 2026-12-18T13:00:00 [change] [infra] Increased traffic: Black Friday campaign started, 4x expected load</li><li>Evidence: [critical] Cloud Run service &#x27;api-gateway&#x27; returning 503: QUOTA_EXCEEDED</li><li>Evidence: [high] Cloud Run concurrency at 98% of quota (1000/1000)</li><li>Evidence: [high] Web app error rate spiked to 34% (threshold 5%)</li><li>Confirmed: GCP service quota or limit exceeded</li></ul>
+    <h3>Supporting evidence (cited)</h3><ul><li>[alert:gcp-cloudrun] [critical] Cloud Run service &#x27;api-gateway&#x27; returning 503: QUOTA_EXCEEDED (2026-12-18T14:15:00)</li><li>[log:data/incidents/incident_002_gcp_degradation/logs/service.log] [ERROR] 503 QUOTA_EXCEEDED: maximum concurrent instances reached (2026-12-18T14:15:00)</li><li>[past_incident:pi101] [Cloud Run quota exhaustion during promo] Cause: Promo traffic exceeded default Cloud Run concurrency quota (2026-11-20T18:00:00Z)</li><li>[metric:cloudrun_quota_limit] cloudrun_quota_limit: 1 points, peak 1000 at 2026-12-18T14:14:00 (2026-12-18T14:14:00)</li><li>[alert:gcp-monitoring] [high] Cloud Run concurrency at 98% of quota (1000/1000) (2026-12-18T14:14:00)</li><li>[log:data/incidents/incident_002_gcp_degradation/logs/service.log] [ERROR] Fetch failed: 503 from /api/orders (retry 3/3 exhausted) (2026-12-18T14:20:00)</li><li>[alert:app] [high] Web app error rate spiked to 34% (threshold 5%) (2026-12-18T14:20:00)</li><li>[change:ch101] [infra] Increased traffic: Black Friday campaign started, 4x expected load (2026-12-18T13:00:00)</li></ul>
+    <h3>Missing evidence — what would raise confidence</h3><ul><li>Unresolved: Misconfigured GCP resource (wrong region, missing IAM, wrong instance type)</li></ul>
+  </section>
+
+  <section>
+    <h2>Hypotheses tested</h2>
+    <table>
+      <thead><tr><th>Hypothesis</th><th>Status</th><th>Confidence</th><th>Evidence for</th></tr></thead>
+      <tbody><tr><td>GCP service quota or limit exceeded</td><td><span class="badge confirmed">confirmed</span></td><td>90%</td><td>[alert:gcp-cloudrun] [critical] Cloud Run service &#x27;api-gateway&#x27; returning 503: QUOTA_EXCEEDED; [alert:gcp-monitoring] [high] Cloud Run concurrency at 98% of quota (1000/1000); [log:data/incidents/incident_002_gcp_degradation/logs/service.log] [ERROR] 503 QUOTA_EXCEEDED: maximum concurrent instances reached</td></tr><tr><td>GCP regional outage or degradation</td><td><span class="badge confirmed">confirmed</span></td><td>65%</td><td>[alert:gcp-cloudrun] [critical] Cloud Run service &#x27;api-gateway&#x27; returning 503: QUOTA_EXCEEDED; [log:data/incidents/incident_002_gcp_degradation/logs/service.log] [ERROR] 503 QUOTA_EXCEEDED: maximum concurrent instances reached; [log:data/incidents/incident_002_gcp_degradation/logs/service.log] [ERROR] Fetch failed: 503 from /api/orders (retry 3/3 exhausted)</td></tr><tr><td>Misconfigured GCP resource (wrong region, missing IAM, wrong instance type)</td><td><span class="badge pending">pending</span></td><td>20%</td><td>[log:data/incidents/incident_002_gcp_degradation/logs/service.log] [ERROR] 503 QUOTA_EXCEEDED: maximum concurrent instances reached; [change:ch101] [infra] Increased traffic: Black Friday campaign started, 4x expected load; [metric:cloudrun_concurrent_instances] cloudrun_concurrent_instances: 2 points, peak 1000 at 2026-12-18T14:14:00</td></tr></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Timeline</h2>
+    <ul><li>2026-12-18T13:00:00 [change] [infra] Increased traffic: Black Friday campaign started, 4x expected load</li><li>2026-12-18T14:14:00 [alert] [high] Cloud Run concurrency at 98% of quota (1000/1000) (gcp-monitoring)</li><li>2026-12-18T14:15:00 [alert] [critical] Cloud Run service &#x27;api-gateway&#x27; returning 503: QUOTA_EXCEEDED (gcp-cloudrun)</li><li>2026-12-18T14:15:00 [log] [ERROR] 503 QUOTA_EXCEEDED: maximum concurrent instances reached</li><li>2026-12-18T14:16:00 [log] [WARN] Scaling down: 1000 instances, quota limit reached</li><li>2026-12-18T14:20:00 [alert] [high] Web app error rate spiked to 34% (threshold 5%) (app)</li><li>2026-12-18T14:20:00 [log] [ERROR] Fetch failed: 503 from /api/orders (retry 3/3 exhausted)</li></ul>
+  </section>
+
+  
+        <section>
+          <h2>Recommendation — NOT APPLIED</h2>
+          <p><strong>infra_change</strong> on <code>cloudrun:api-gateway</code></p>
+          <p>Raise the exceeded service quota and add backoff so the ceiling degrades gracefully instead of cascading.</p>
+          <h3>Risks</h3><ul><li>Quota increase may need provider approval and can take hours — throttling is the interim mitigation.</li><li>Higher quota raises cost exposure if a runaway job is the real consumer.</li><li>Aggressive retries without jitter will re-hit the ceiling in sync (thundering herd).</li></ul>
+          <h3>Impact</h3><ul><li>First affected: cloudrun:api-gateway (severity critical)</li><li>Downstream reports through the affected component may be stale until the fix is approved and failed work is re-run.</li></ul>
+          <h3>Validation</h3><p>Watch quota utilisation and 429 rate for 30 minutes after the increase; confirm error rate returns to baseline and no new service starts hitting its own limit.</p>
+          <h3>Rollback</h3><p>Remove the throttle / restore the previous retry policy; quota increase itself is harmless to keep, or can be lowered back in console.</p>
+          <h3>Proposed change (proposal only)</h3><pre># PROPOSED (NOT APPLIED) — human reviews and applies
+# 1) Request quota increase for the affected service/region
+#    (justify with the usage graph from the evidence).
+# 2) Temporarily throttle the heaviest caller.
+# 3) Client retry policy:
+#    max_retries=5, backoff=exponential with jitter,
+#    retry only on 429/RESOURCE_EXHAUSTED.
+# 4) Alert at 70% and 85% of the new quota.</pre>
+        </section>
+
+  
+        <section>
+          <h2>Blast-radius simulation (dry-run, not applied)</h2>
+          <h3>Expected to heal after approved fix</h3><ul><li>cloudrun:api-gateway: expected to recover after the approved fix and a re-run of the failed work</li><li>Rejected requests should succeed once quota headroom exists and backoff stops clients re-hitting the ceiling in sync.</li></ul>
+          <h3>Must recheck afterwards</h3><ul><li>The next-tightest quota on the same service/region</li><li>Cost exposure from the higher ceiling</li><li>Retry storms from clients without jitter</li></ul>
+          <h3>Deliberately untouched</h3><ul><li>Everything outside the proposal target (cloudrun:api-gateway) — the fix is deliberately scoped</li><li>Historical data before the incident window</li></ul>
+          <p class="muted">Dry-run simulation derived from the blast radius and failure class. It predicts consequences for the human approver; the agent applies nothing (NOT APPLIED).</p>
+        </section>
+
+  
+        <section>
+          <h2>Cross-examination — agent vs its own diagnosis</h2>
+          <p><strong>Verdict: survives</strong></p>
+          <p>Devil&#x27;s advocate: &quot;GCP service quota or limit exceeded&quot; rests on 8 cited evidence item(s) and keyword-level matching, not on reproducing the failure. Correlation in the timeline could still be coincidence, and 1 alternative(s) remain unresolved.</p>
+          <h3>Strongest counter-evidence</h3><p>Unresolved alternative: Misconfigured GCP resource (wrong region, missing IAM, wrong instance type) (20% evidence match, neither confirmed nor rejected).</p>
+          <h3>Cleared suspects</h3><p class="muted">No suspect needed clearing.</p>
+          <h3>What would flip this verdict</h3><p>This verdict flips if the cited trigger is shown to have landed after the first failure, if a healthy component shows the identical error with no shared dependency, or if this resolves in favour of the alternative: Misconfigured GCP resource (wrong region, missing IAM, wrong instance type).</p>
+          <p class="muted">Diagnosis survives cross-examination at 85%: multiple independent evidence items agree and cleared suspects are named. Confidence unchanged.</p>
+        </section>
+
+  
+        <section>
+          <h2>Advisor — beyond the diagnosis</h2>
+          <p><strong>Quotas should page you at 70%, not surprise you at 100%.</strong></p>
+          <h3>Prevent this next time</h3><ul><li>Alert on quota usage at 70% and 85% so the limit is a planned increase, not an outage.</li><li>Add retry with exponential backoff and jitter so a quota wall degrades service instead of cascading.</li><li>Review the top quota consumers monthly; one runaway job usually eats the shared budget.</li></ul>
+          <h3>Early warning that would have caught it sooner</h3><p>A usage-trend alert (quota burn rate) would have predicted hitting the ceiling hours earlier.</p>
+          <h3>Do now</h3><p>Request a quota increase for the affected service and temporarily throttle the heaviest caller.</p>
+          <h3>Don't do this</h3><p>Do not blindly retry in a tight loop — it burns the remaining quota faster and can trigger stricter limits.</p>
+          <h3>If ignored</h3><p>Requests keep being rejected and retries from every client make the congestion worse.</p>
+          <h3>30-second TL;DR (for managers / next shift)</h3><p>30-second version: cloudrun:api-gateway broke because — GCP service quota or limit exceeded Agent is 85% sure, with cited evidence. A fix is proposed but NOT applied; a human approves first.</p>
+          <h3>Business impact, in plain words</h3><p>In plain terms: data through cloudrun:api-gateway may be stale or missing until the fix is approved and the failed work is re-run. Decisions taken from those reports right now should be treated with caution.</p>
+          <h3>What would prove this diagnosis wrong</h3><p>This diagnosis would be wrong if: Unresolved: Misconfigured GCP resource (wrong region, missing IAM, wrong instance type) The agent lists missing evidence instead of hiding uncertainty.</p>
+          <h3>Recovery checklist</h3><ul><li>Human approves or rejects the proposed fix at the approval gate.</li><li>Apply the fix to cloudrun:api-gateway only — not a blanket restart.</li><li>Re-run only the failed partition/job range, not the whole history.</li><li>Verify row counts / freshness return to normal for one full cycle.</li><li>Confirm downstream reports refresh, then close with this report attached.</li></ul>
+          <h3>Shift handover note</h3><p>Handover: cloudrun:api-gateway — GCP service quota or limit exceeded (85% confidence). Next step: Request a quota increase for the affected service and temporarily throttle the heaviest caller. Agent applied nothing; approval pending.</p>
+          <h3>Lesson from a similar past incident</h3><p>Similar past incident &#x27;Cloud Run quota exhaustion during promo&#x27; was resolved by: Requested quota increase to 5000, added autoscaling buffer Check whether that fix was ever made permanent.</p>
+        </section>
+
+  
+        <section>
+          <h2>Tamper-evident proof chain</h2>
+          <p><strong>25 links · intact: True</strong></p>
+          <p>Head hash: <code>5f99418f81990bed280a9cbe34112fc0…</code></p>
+          <p class="muted">Recompute each record hash from index+event+prev_hash+payload to verify. Any edit, deletion or reorder breaks the chain. Read-only is provable,
+          not just promised.</p>
+        </section>
+
+  
+        <section>
+          <h2>Incident fingerprint &amp; history</h2>
+          <p>Fingerprint <code>61504e9ad395c5cb</code> ·
+          class quota_exceeded ·
+          seen before: 0 time(s)</p>
+          <p>First occurrence of this failure fingerprint in recorded history.</p>
+        </section>
+
+  <section>
+    <h2>Reasoning trace</h2>
+    <table>
+      <thead><tr><th>Stage</th><th>Action</th><th>Detail</th></tr></thead>
+      <tbody><tr><td>observe</td><td>decision</td><td>Domain=gcp Severity=critical Playbook=gcp-degradation</td></tr><tr><td>investigate</td><td>tool_call</td><td>Correlating events across all sources</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading alerts</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading error/fatal logs</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading recent changes</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading pipeline execution history</td></tr><tr><td>investigate</td><td>tool_call</td><td>Searching past incidents for similar patterns</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading metrics</td></tr><tr><td>investigate</td><td>decision</td><td>2 confirmed, 0 rejected, 0 still open</td></tr><tr><td>investigate</td><td>decision</td><td>3 hypotheses, 10 evidence items</td></tr><tr><td>diagnose</td><td>decision</td><td>Root cause: GCP service quota or limit exceeded | confidence=0.85 | evidence=8 | missing=1</td></tr><tr><td>recommend</td><td>decision</td><td>Recommended infra_change on cloudrun:api-gateway | risks=3 | NOT_APPLIED</td></tr><tr><td>advise</td><td>decision</td><td>Advisor: Quotas should page you at 70%, not surprise you at 100%. | question=no | past_lesson=yes</td></tr><tr><td>cross_examine</td><td>decision</td><td>Cross-examination verdict=survives | cleared_suspects=0 | pending_alternatives=1</td></tr><tr><td>package</td><td>decision</td><td>Approval package built | domain=gcp | severity=critical | confidence=0.85 | status=pending | NOT APPLIED</td></tr></tbody>
+    </table>
+  </section>
+
+  <footer>Generated by Shasstra FedEx. Read-only tools only; secrets masked in this report.
+  Approval status: pending.</footer>
+</main>
+</body>
+</html>

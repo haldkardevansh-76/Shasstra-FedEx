@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shasstra FedEx — incident_003_auth_expiry</title>
+<style>
+  :root { color-scheme: light; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0;
+         background: #faf6ef; color: #1c1917; line-height: 1.55; }
+  main { max-width: 880px; margin: 0 auto; padding: 40px 24px 72px; }
+  .kicker { letter-spacing: .14em; text-transform: uppercase; font-size: 12px; color: #b45309; font-weight: 700; }
+  h1 { font-size: clamp(26px, 4.5vw, 40px); line-height: 1.15; margin: 10px 0 12px; }
+  h2 { font-size: 20px; margin: 40px 0 10px; border-top: 1px solid #e7ddd0; padding-top: 24px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  .gate { background: #1c1917; color: #faf6ef; border-radius: 12px; padding: 16px 20px; margin: 24px 0; }
+  .gate strong { color: #fbbf24; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; color: #57534e; font-size: 14px; }
+  .bar { height: 10px; background: #e7ddd0; border-radius: 99px; overflow: hidden; max-width: 420px; }
+  .bar > div { height: 100%; background: #d97706; width: 64%; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e7ddd0; vertical-align: top; }
+  .badge { padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #e7ddd0; }
+  .badge.confirmed { background: #bbf7d0; } .badge.rejected { background: #fecaca; }
+  .badge.pending { background: #fde68a; }
+  .muted { color: #78716c; } code, pre { background: #f1e9db; border-radius: 6px; }
+  code { padding: 1px 6px; } pre { padding: 14px; overflow-x: auto; white-space: pre-wrap; }
+  footer { margin-top: 48px; color: #78716c; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">Shasstra FedEx · Read-only incident investigation</p>
+  <h1>Service account or API credential expired</h1>
+  <p>Likely trigger (2026-11-18T14:00:00): [auth] Service account etl-runner key rotated, new key not yet deployed to all runners That change precedes the failure symptoms and matches the confirmed hypothesis.</p>
+  <div class="meta">
+    <span>Incident: <strong>incident_003_auth_expiry</strong></span>
+    <span>Domain: <strong>auth</strong></span>
+    <span>Severity: <strong>critical</strong></span>
+    <span>First affected: <strong>gcs:etl-bucket</strong></span>
+  </div>
+
+  <div class="gate">
+    <strong>Human approval gate — pending.</strong>
+    This agent investigated read-only and applied no changes.
+    A human must approve, reject, or request more investigation.
+  </div>
+
+  <section>
+    <h2>What was observed</h2>
+    <p>2 alerts, 2 error logs, 1 failed pipelines; last change: Service account etl-runner key rotated, new key not yet deployed to all runners</p>
+    <h3>Blast radius</h3><ul><li>etl_daily</li><li>load_gcs</li></ul>
+  </section>
+
+  <section>
+    <h2>Root cause &amp; confidence</h2>
+    <p><strong>64% confidence</strong></p>
+    <div class="bar" role="img" aria-label="Confidence 64 percent"><div></div></div>
+    <h3>Causal chain</h3><ul><li>Trigger: 2026-11-18T14:00:00 [change] [auth] Service account etl-runner key rotated, new key not yet deployed to all runners</li><li>Evidence: [critical] Service account &#x27;[EMAIL_MASKED]&#x27; credential expired, 401 on all GCS reads</li><li>Evidence: [high] Pipeline etl_daily failed: GCS ACCESS_DENIED (401)</li><li>Evidence: [ERROR] 401 Unauthorized: OAuth token expired at 2026-11-11T14:00:00, last refreshed 36 days ago</li><li>Confirmed: Service account or API credential expired</li></ul>
+    <h3>Supporting evidence (cited)</h3><ul><li>[alert:gcp-iam] [critical] Service account &#x27;[EMAIL_MASKED]&#x27; credential expired, 401 on all GCS reads (2026-12-18T14:05:00)</li><li>[log:data/incidents/incident_003_auth_expiry/logs/service.log] [ERROR] 401 Unauthorized: OAuth token expired at 2026-11-11T14:00:00, last refreshed 36 days ago (2026-12-18T14:05:00)</li><li>[change:ch201] [auth] Service account etl-runner key rotated, new key not yet deployed to all runners (2026-11-18T14:00:00)</li><li>[pipeline:etl_daily] [failed] etl_daily: Credential expired (2026-12-18T14:05:00)</li><li>[log:data/incidents/incident_003_auth_expiry/logs/service.log] [ERROR] Step &#x27;load_gcs&#x27; failed: GCS ACCESS_DENIED (401) on gs://etl-bucket/raw/orders/ (2026-12-18T14:06:00)</li><li>[alert:dataproc] [high] Pipeline etl_daily failed: GCS ACCESS_DENIED (401) (2026-12-18T14:06:00)</li><li>[metric:gcs_http_status] gcs_http_status: 1 points, peak 401 at 2026-12-18T14:05:00 (2026-12-18T14:05:00)</li></ul>
+    <h3>Missing evidence — what would raise confidence</h3><ul><li>Only one hypothesis confirmed — cross-validation with alternative causes not performed</li><li>Unresolved: IAM policy change revoked required permissions</li><li>Unresolved: Network/VPC firewall rule blocking service communication</li></ul>
+  </section>
+
+  <section>
+    <h2>Hypotheses tested</h2>
+    <table>
+      <thead><tr><th>Hypothesis</th><th>Status</th><th>Confidence</th><th>Evidence for</th></tr></thead>
+      <tbody><tr><td>Service account or API credential expired</td><td><span class="badge confirmed">confirmed</span></td><td>74%</td><td>[alert:gcp-iam] [critical] Service account &#x27;[EMAIL_MASKED]&#x27; credential expired, 401 on all GCS reads; [log:data/incidents/incident_003_auth_expiry/logs/service.log] [ERROR] 401 Unauthorized: OAuth token expired at 2026-11-11T14:00:00, last refreshed 36 days ago; [log:data/incidents/incident_003_auth_expiry/logs/service.log] [ERROR] Step &#x27;load_gcs&#x27; failed: GCS ACCESS_DENIED (401) on gs://etl-bucket/raw/orders/</td></tr><tr><td>IAM policy change revoked required permissions</td><td><span class="badge pending">pending</span></td><td>14%</td><td>[change:ch201] [auth] Service account etl-runner key rotated, new key not yet deployed to all runners</td></tr><tr><td>Network/VPC firewall rule blocking service communication</td><td><span class="badge pending">pending</span></td><td>11%</td><td>[alert:gcp-iam] [critical] Service account &#x27;[EMAIL_MASKED]&#x27; credential expired, 401 on all GCS reads; [log:data/incidents/incident_003_auth_expiry/logs/service.log] [ERROR] 401 Unauthorized: OAuth token expired at 2026-11-11T14:00:00, last refreshed 36 days ago; [log:data/incidents/incident_003_auth_expiry/logs/service.log] [ERROR] Step &#x27;load_gcs&#x27; failed: GCS ACCESS_DENIED (401) on gs://etl-bucket/raw/orders/</td></tr></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Timeline</h2>
+    <ul><li>2026-11-18T14:00:00 [change] [auth] Service account etl-runner key rotated, new key not yet deployed to all runners</li><li>2026-12-18T14:05:00 [alert] [critical] Service account &#x27;[EMAIL_MASKED]&#x27; credential expired, 401 on all GCS reads (gcp-iam)</li><li>2026-12-18T14:05:00 [log] [ERROR] 401 Unauthorized: OAuth token expired at 2026-11-11T14:00:00, last refreshed 36 days ago</li><li>2026-12-18T14:05:00 [pipeline] [failed] etl_daily: Credential expired</li><li>2026-12-18T14:06:00 [alert] [high] Pipeline etl_daily failed: GCS ACCESS_DENIED (401) (dataproc)</li><li>2026-12-18T14:06:00 [log] [ERROR] Step &#x27;load_gcs&#x27; failed: GCS ACCESS_DENIED (401) on gs://etl-bucket/raw/orders/</li></ul>
+  </section>
+
+  
+        <section>
+          <h2>Recommendation — NOT APPLIED</h2>
+          <p><strong>infra_change</strong> on <code>infra/iam/service-accounts/etl-runner.json</code></p>
+          <p>Rotate/renew the expired credential for the affected service account and add expiry alerting so it never surprises again.</p>
+          <h3>Risks</h3><ul><li>Diagnosis confidence is 64% — confirm the missing evidence with a human before applying anything.</li><li>Revoking the old key before the new one is verified extends the outage.</li><li>Widening IAM permissions as a shortcut would fix the symptom by weakening security — not proposed.</li><li>Other jobs sharing this service account will also be affected by rotation timing.</li></ul>
+          <h3>Impact</h3><ul><li>First affected: gcs:etl-bucket (severity critical)</li><li>1 failed pipeline run(s) in window: etl_daily</li><li>Downstream reports through the affected component may be stale until the fix is approved and failed work is re-run.</li></ul>
+          <h3>Validation</h3><p>Run one blocked job manually and confirm auth succeeds; then release queued jobs in order and watch for 401/403 in logs for one full cycle.</p>
+          <h3>Rollback</h3><p>Re-point jobs to the previous credential version if the new one fails verification (old key is kept until verification passes).</p>
+          <h3>Proposed change (proposal only)</h3><pre># PROPOSED (NOT APPLIED) — human reviews and applies
+# 1) Create a NEW key/credential for the service account
+#    (do not delete the old one until the new one works).
+# 2) Deploy the new credential to the blocked jobs.
+# 3) Verify one job succeeds, then revoke the expired key.
+# 4) Register the new expiry date with alerts at T-14d and T-3d.
+# Never paste the secret itself into tickets or reports.</pre>
+        </section>
+
+  
+        <section>
+          <h2>Blast-radius simulation (dry-run, not applied)</h2>
+          <h3>Expected to heal after approved fix</h3><ul><li>gcs:etl-bucket: expected to recover after the approved fix and a re-run of the failed work</li><li>etl_daily: expected to recover after the approved fix and a re-run of the failed work</li><li>load_gcs: expected to recover after the approved fix and a re-run of the failed work</li><li>Blocked jobs should authenticate again once the renewed credential is deployed; queued work can then drain in order.</li></ul>
+          <h3>Must recheck afterwards</h3><ul><li>Other jobs sharing the same service account</li><li>Jobs still pinned to the old credential version</li><li>Expiry alerting for the replacement credential</li></ul>
+          <h3>Deliberately untouched</h3><ul><li>Everything outside the proposal target (infra/iam/service-accounts/etl-runner.json) — the fix is deliberately scoped</li><li>Historical data before the incident window</li></ul>
+          <p class="muted">Dry-run simulation derived from the blast radius and failure class. It predicts consequences for the human approver; the agent applies nothing (NOT APPLIED).</p>
+        </section>
+
+  
+        <section>
+          <h2>Cross-examination — agent vs its own diagnosis</h2>
+          <p><strong>Verdict: survives weakened</strong></p>
+          <p>Devil&#x27;s advocate: &quot;Service account or API credential expired&quot; rests on 7 cited evidence item(s) and keyword-level matching, not on reproducing the failure. Correlation in the timeline could still be coincidence, and 2 alternative(s) remain unresolved.</p>
+          <h3>Strongest counter-evidence</h3><p>Unresolved alternative: IAM policy change revoked required permissions (14% evidence match, neither confirmed nor rejected).</p>
+          <h3>Cleared suspects</h3><p class="muted">No suspect needed clearing.</p>
+          <h3>What would flip this verdict</h3><p>This verdict flips if the cited trigger is shown to have landed after the first failure, if a healthy component shows the identical error with no shared dependency, or if this resolves in favour of the alternative: IAM policy change revoked required permissions.</p>
+          <p class="muted">Diagnosis survives but weakened: 64% is an evidence score, not certainty. Treat the recommendation as a proposal to verify, and answer the open question before applying anything.</p>
+        </section>
+
+  
+        <section>
+          <h2>Advisor — beyond the diagnosis</h2>
+          <p><strong>Credentials expire on a calendar — put them on yours.</strong></p>
+          <h3>Prevent this next time</h3><ul><li>Track every credential&#x27;s expiry date in one place and alert 14 days and 3 days before expiry.</li><li>Prefer short-lived, auto-rotating credentials over long-lived keys that expire silently.</li><li>Give each pipeline its own service account so one expiry cannot block unrelated work.</li></ul>
+          <h3>Early warning that would have caught it sooner</h3><p>An expiry countdown alert would have warned the team days before the first 401.</p>
+          <h3>Do now</h3><p>Rotate/renew the expired credential, then re-run only the blocked jobs in order.</p>
+          <h3>Don't do this</h3><p>Do not widen permissions &#x27;just to make it work&#x27; — fix the credential, not the security boundary.</p>
+          <h3>If ignored</h3><p>All downstream jobs stay blocked and data freshness SLAs keep breaching.</p>
+          <h3>30-second TL;DR (for managers / next shift)</h3><p>30-second version: gcs:etl-bucket broke because — Service account or API credential expired Agent is 64% sure, with cited evidence. A fix is proposed but NOT applied; a human approves first.</p>
+          <h3>Business impact, in plain words</h3><p>In plain terms: data through etl_daily, load_gcs may be stale or missing until the fix is approved and the failed work is re-run. Decisions taken from those reports right now should be treated with caution.</p>
+          <h3>What would prove this diagnosis wrong</h3><p>This diagnosis would be wrong if: Only one hypothesis confirmed — cross-validation with alternative causes not performed The agent lists missing evidence instead of hiding uncertainty.</p>
+          <h3>Recovery checklist</h3><ul><li>Human approves or rejects the proposed fix at the approval gate.</li><li>Apply the fix to gcs:etl-bucket only — not a blanket restart.</li><li>Re-run only the failed partition/job range, not the whole history.</li><li>Verify row counts / freshness return to normal for one full cycle.</li><li>Confirm downstream reports refresh, then close with this report attached.</li></ul>
+          <h3>Shift handover note</h3><p>Handover: gcs:etl-bucket — Service account or API credential expired (64% confidence). Next step: Rotate/renew the expired credential, then re-run only the blocked jobs in order. Agent applied nothing; approval pending.</p>
+          <h3>One question for you</h3><p>Confidence is 64%. Can you confirm: Only one hypothesis confirmed — cross-validation with alternative causes not performed That single answer would settle the diagnosis.</p><h3>Who to notify</h3><p>Notify the owners of: etl_daily, load_gcs — they are in the blast radius and may see stale or missing data.</p>
+        </section>
+
+  
+        <section>
+          <h2>Tamper-evident proof chain</h2>
+          <p><strong>24 links · intact: True</strong></p>
+          <p>Head hash: <code>0f461ba66c506dcace99ca2a707d8a9b…</code></p>
+          <p class="muted">Recompute each record hash from index+event+prev_hash+payload to verify. Any edit, deletion or reorder breaks the chain. Read-only is provable,
+          not just promised.</p>
+        </section>
+
+  
+        <section>
+          <h2>Incident fingerprint &amp; history</h2>
+          <p>Fingerprint <code>d65bc9352e37eeae</code> ·
+          class credential_expired ·
+          seen before: 0 time(s)</p>
+          <p>First occurrence of this failure fingerprint in recorded history.</p>
+        </section>
+
+  <section>
+    <h2>Reasoning trace</h2>
+    <table>
+      <thead><tr><th>Stage</th><th>Action</th><th>Detail</th></tr></thead>
+      <tbody><tr><td>observe</td><td>decision</td><td>Domain=auth Severity=critical Playbook=auth-permission</td></tr><tr><td>investigate</td><td>tool_call</td><td>Correlating events across all sources</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading alerts</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading error/fatal logs</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading recent changes</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading pipeline execution history</td></tr><tr><td>investigate</td><td>tool_call</td><td>Searching past incidents for similar patterns</td></tr><tr><td>investigate</td><td>tool_call</td><td>Reading metrics</td></tr><tr><td>investigate</td><td>decision</td><td>1 confirmed, 0 rejected, 0 still open</td></tr><tr><td>investigate</td><td>decision</td><td>3 hypotheses, 7 evidence items</td></tr><tr><td>diagnose</td><td>decision</td><td>Root cause: Service account or API credential expired | confidence=0.64 | evidence=7 | missing=3</td></tr><tr><td>recommend</td><td>decision</td><td>Recommended infra_change on infra/iam/service-accounts/etl-runner.json | risks=4 | NOT_APPLIED</td></tr><tr><td>advise</td><td>decision</td><td>Advisor: Credentials expire on a calendar — put them on yours. | question=yes | past_lesson=no</td></tr><tr><td>cross_examine</td><td>decision</td><td>Cross-examination verdict=survives_weakened | cleared_suspects=0 | pending_alternatives=2</td></tr><tr><td>package</td><td>decision</td><td>Approval package built | domain=auth | severity=critical | confidence=0.64 | status=pending | NOT APPLIED</td></tr></tbody>
+    </table>
+  </section>
+
+  <footer>Generated by Shasstra FedEx. Read-only tools only; secrets masked in this report.
+  Approval status: pending.</footer>
+</main>
+</body>
+</html>

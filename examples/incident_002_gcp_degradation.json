@@ -1,0 +1,633 @@
+{
+  "incident_id": "incident_002_gcp_degradation",
+  "incident_summary": "3 alerts, 2 error logs, 0 failed pipelines; last change: Increased traffic: Black Friday campaign started, 4x expected load",
+  "domain": "gcp",
+  "severity": "critical",
+  "first_affected_component": "cloudrun:api-gateway",
+  "false_alarm": false,
+  "hypotheses": [
+    {
+      "id": "a51c9b37",
+      "statement": "GCP service quota or limit exceeded",
+      "status": "confirmed",
+      "evidence_for": [
+        "[alert:gcp-cloudrun] [critical] Cloud Run service 'api-gateway' returning 503: QUOTA_EXCEEDED",
+        "[alert:gcp-monitoring] [high] Cloud Run concurrency at 98% of quota (1000/1000)",
+        "[log:data/incidents/incident_002_gcp_degradation/logs/service.log] [ERROR] 503 QUOTA_EXCEEDED: maximum concurrent instances reached",
+        "[log:data/incidents/incident_002_gcp_degradation/logs/service.log] [ERROR] Fetch failed: 503 from /api/orders (retry 3/3 exhausted)",
+        "[change:ch101] [infra] Increased traffic: Black Friday campaign started, 4x expected load"
+      ],
+      "evidence_against": [],
+      "confidence": 0.9
+    },
+    {
+      "id": "d21cc5e7",
+      "statement": "GCP regional outage or degradation",
+      "status": "confirmed",
+      "evidence_for": [
+        "[alert:gcp-cloudrun] [critical] Cloud Run service 'api-gateway' returning 503: QUOTA_EXCEEDED",
+        "[log:data/incidents/incident_002_gcp_degradation/logs/service.log] [ERROR] 503 QUOTA_EXCEEDED: maximum concurrent instances reached",
+        "[log:data/incidents/incident_002_gcp_degradation/logs/service.log] [ERROR] Fetch failed: 503 from /api/orders (retry 3/3 exhausted)"
+      ],
+      "evidence_against": [],
+      "confidence": 0.65
+    },
+    {
+      "id": "02c4459f",
+      "statement": "Misconfigured GCP resource (wrong region, missing IAM, wrong instance type)",
+      "status": "pending",
+      "evidence_for": [
+        "[log:data/incidents/incident_002_gcp_degradation/logs/service.log] [ERROR] 503 QUOTA_EXCEEDED: maximum concurrent instances reached",
+        "[change:ch101] [infra] Increased traffic: Black Friday campaign started, 4x expected load",
+        "[metric:cloudrun_concurrent_instances] cloudrun_concurrent_instances: 2 points, peak 1000 at 2026-12-18T14:14:00"
+      ],
+      "evidence_against": [],
+      "confidence": 0.2
+    }
+  ],
+  "timeline": [
+    "2026-12-18T13:00:00 [change] [infra] Increased traffic: Black Friday campaign started, 4x expected load",
+    "2026-12-18T14:14:00 [alert] [high] Cloud Run concurrency at 98% of quota (1000/1000) (gcp-monitoring)",
+    "2026-12-18T14:15:00 [alert] [critical] Cloud Run service 'api-gateway' returning 503: QUOTA_EXCEEDED (gcp-cloudrun)",
+    "2026-12-18T14:15:00 [log] [ERROR] 503 QUOTA_EXCEEDED: maximum concurrent instances reached",
+    "2026-12-18T14:16:00 [log] [WARN] Scaling down: 1000 instances, quota limit reached",
+    "2026-12-18T14:20:00 [alert] [high] Web app error rate spiked to 34% (threshold 5%) (app)",
+    "2026-12-18T14:20:00 [log] [ERROR] Fetch failed: 503 from /api/orders (retry 3/3 exhausted)"
+  ],
+  "blast_radius": [],
+  "root_cause": {
+    "statement": "GCP service quota or limit exceeded",
+    "causal_chain": [
+      "Trigger: 2026-12-18T13:00:00 [change] [infra] Increased traffic: Black Friday campaign started, 4x expected load",
+      "Evidence: [critical] Cloud Run service 'api-gateway' returning 503: QUOTA_EXCEEDED",
+      "Evidence: [high] Cloud Run concurrency at 98% of quota (1000/1000)",
+      "Evidence: [high] Web app error rate spiked to 34% (threshold 5%)",
+      "Confirmed: GCP service quota or limit exceeded"
+    ],
+    "confidence": 0.85,
+    "symptom": "3 alerts, 2 error logs, 0 failed pipelines; last change: Increased traffic: Black Friday campaign started, 4x expected load",
+    "underlying_cause": "Likely trigger (2026-12-18T13:00:00): [infra] Increased traffic: Black Friday campaign started, 4x expected load That change precedes the failure symptoms and matches the confirmed hypothesis.",
+    "evidence": [
+      {
+        "source": "alert:gcp-cloudrun",
+        "summary": "[critical] Cloud Run service 'api-gateway' returning 503: QUOTA_EXCEEDED",
+        "raw": "{'id': 'a101', 'source': 'gcp-cloudrun', 'severity': 'critical', 'message': \"Cloud Run service 'api-gateway' returning 503: QUOTA_EXCEEDED\", 'timestamp': '2026-12-18T14:15:00', 'resource': 'cloudrun:api-gateway'}",
+        "timestamp": "2026-12-18T14:15:00"
+      },
+      {
+        "source": "log:data/incidents/incident_002_gcp_degradation/logs/service.log",
+        "summary": "[ERROR] 503 QUOTA_EXCEEDED: maximum concurrent instances reached",
+        "raw": "{'ts': '2026-12-18T14:15:00', 'level': 'ERROR', 'msg': '503 QUOTA_EXCEEDED: maximum concurrent instances reached', 'src': 'data/incidents/incident_002_gcp_degradation/logs/service.log'}",
+        "timestamp": "2026-12-18T14:15:00"
+      },
+      {
+        "source": "past_incident:pi101",
+        "summary": "[Cloud Run quota exhaustion during promo] Cause: Promo traffic exceeded default Cloud Run concurrency quota",
+        "raw": "{'id': 'pi101', 'title': 'Cloud Run quota exhaustion during promo', 'resolved': '2026-11-20T18:00:00Z', 'cause': 'Promo traffic exceeded default Cloud Run concurrency quota', 'resolution': 'Requested quota increase to 5000, added autoscaling buffer', 'components': ['cloudrun', 'api-gateway']}",
+        "timestamp": "2026-11-20T18:00:00Z"
+      },
+      {
+        "source": "metric:cloudrun_quota_limit",
+        "summary": "cloudrun_quota_limit: 1 points, peak 1000 at 2026-12-18T14:14:00",
+        "raw": "{'ts': '2026-12-18T14:14:00', 'name': 'cloudrun_quota_limit', 'value': 1000, 'labels': {'service': 'api-gateway'}}",
+        "timestamp": "2026-12-18T14:14:00"
+      },
+      {
+        "source": "alert:gcp-monitoring",
+        "summary": "[high] Cloud Run concurrency at 98% of quota (1000/1000)",
+        "raw": "{'id': 'a102', 'source': 'gcp-monitoring', 'severity': 'high', 'message': 'Cloud Run concurrency at 98% of quota (1000/1000)', 'timestamp': '2026-12-18T14:14:00', 'resource': 'cloudrun:api-gateway'}",
+        "timestamp": "2026-12-18T14:14:00"
+      },
+      {
+        "source": "log:data/incidents/incident_002_gcp_degradation/logs/service.log",
+        "summary": "[ERROR] Fetch failed: 503 from /api/orders (retry 3/3 exhausted)",
+        "raw": "{'ts': '2026-12-18T14:20:00', 'level': 'ERROR', 'msg': 'Fetch failed: 503 from /api/orders (retry 3/3 exhausted)', 'src': 'data/incidents/incident_002_gcp_degradation/logs/service.log'}",
+        "timestamp": "2026-12-18T14:20:00"
+      },
+      {
+        "source": "alert:app",
+        "summary": "[high] Web app error rate spiked to 34% (threshold 5%)",
+        "raw": "{'id': 'a103', 'source': 'app', 'severity': 'high', 'message': 'Web app error rate spiked to 34% (threshold 5%)', 'timestamp': '2026-12-18T14:20:00', 'resource': 'web-app'}",
+        "timestamp": "2026-12-18T14:20:00"
+      },
+      {
+        "source": "change:ch101",
+        "summary": "[infra] Increased traffic: Black Friday campaign started, 4x expected load",
+        "raw": "{'id': 'ch101', 'type': 'infra', 'desc': 'Increased traffic: Black Friday campaign started, 4x expected load', 'ts': '2026-12-18T13:00:00', 'author': 'marketing', 'files': []}",
+        "timestamp": "2026-12-18T13:00:00"
+      }
+    ],
+    "missing_evidence": [
+      "Unresolved: Misconfigured GCP resource (wrong region, missing IAM, wrong instance type)"
+    ]
+  },
+  "recommendation": {
+    "action_type": "infra_change",
+    "target": "cloudrun:api-gateway",
+    "description": "Raise the exceeded service quota and add backoff so the ceiling degrades gracefully instead of cascading.",
+    "proposed_patch": "# PROPOSED (NOT APPLIED) \u2014 human reviews and applies\n# 1) Request quota increase for the affected service/region\n#    (justify with the usage graph from the evidence).\n# 2) Temporarily throttle the heaviest caller.\n# 3) Client retry policy:\n#    max_retries=5, backoff=exponential with jitter,\n#    retry only on 429/RESOURCE_EXHAUSTED.\n# 4) Alert at 70% and 85% of the new quota.",
+    "risks": [
+      "Quota increase may need provider approval and can take hours \u2014 throttling is the interim mitigation.",
+      "Higher quota raises cost exposure if a runaway job is the real consumer.",
+      "Aggressive retries without jitter will re-hit the ceiling in sync (thundering herd)."
+    ],
+    "impact": [
+      "First affected: cloudrun:api-gateway (severity critical)",
+      "Downstream reports through the affected component may be stale until the fix is approved and failed work is re-run."
+    ],
+    "validation": "Watch quota utilisation and 429 rate for 30 minutes after the increase; confirm error rate returns to baseline and no new service starts hitting its own limit.",
+    "rollback": "Remove the throttle / restore the previous retry policy; quota increase itself is harmless to keep, or can be lowered back in console.",
+    "status": "NOT_APPLIED"
+  },
+  "advice": {
+    "headline": "Quotas should page you at 70%, not surprise you at 100%.",
+    "prevent_next_time": [
+      "Alert on quota usage at 70% and 85% so the limit is a planned increase, not an outage.",
+      "Add retry with exponential backoff and jitter so a quota wall degrades service instead of cascading.",
+      "Review the top quota consumers monthly; one runaway job usually eats the shared budget."
+    ],
+    "early_warning": "A usage-trend alert (quota burn rate) would have predicted hitting the ceiling hours earlier.",
+    "do_now": "Request a quota increase for the affected service and temporarily throttle the heaviest caller.",
+    "dont_do": "Do not blindly retry in a tight loop \u2014 it burns the remaining quota faster and can trigger stricter limits.",
+    "if_ignored": "Requests keep being rejected and retries from every client make the congestion worse.",
+    "question_for_human": "",
+    "lesson_from_past": "Similar past incident 'Cloud Run quota exhaustion during promo' was resolved by: Requested quota increase to 5000, added autoscaling buffer Check whether that fix was ever made permanent.",
+    "notify": "",
+    "tldr_30s": "30-second version: cloudrun:api-gateway broke because \u2014 GCP service quota or limit exceeded Agent is 85% sure, with cited evidence. A fix is proposed but NOT applied; a human approves first.",
+    "business_impact": "In plain terms: data through cloudrun:api-gateway may be stale or missing until the fix is approved and the failed work is re-run. Decisions taken from those reports right now should be treated with caution.",
+    "what_would_prove_me_wrong": "This diagnosis would be wrong if: Unresolved: Misconfigured GCP resource (wrong region, missing IAM, wrong instance type) The agent lists missing evidence instead of hiding uncertainty.",
+    "recovery_checklist": [
+      "Human approves or rejects the proposed fix at the approval gate.",
+      "Apply the fix to cloudrun:api-gateway only \u2014 not a blanket restart.",
+      "Re-run only the failed partition/job range, not the whole history.",
+      "Verify row counts / freshness return to normal for one full cycle.",
+      "Confirm downstream reports refresh, then close with this report attached."
+    ],
+    "handover_note": "Handover: cloudrun:api-gateway \u2014 GCP service quota or limit exceeded (85% confidence). Next step: Request a quota increase for the affected service and temporarily throttle the heaviest caller. Agent applied nothing; approval pending."
+  },
+  "cross_examination": {
+    "verdict": "survives",
+    "attack": "Devil's advocate: \"GCP service quota or limit exceeded\" rests on 8 cited evidence item(s) and keyword-level matching, not on reproducing the failure. Correlation in the timeline could still be coincidence, and 1 alternative(s) remain unresolved.",
+    "strongest_counter_evidence": "Unresolved alternative: Misconfigured GCP resource (wrong region, missing IAM, wrong instance type) (20% evidence match, neither confirmed nor rejected).",
+    "cleared_suspects": [],
+    "flip_condition": "This verdict flips if the cited trigger is shown to have landed after the first failure, if a healthy component shows the identical error with no shared dependency, or if this resolves in favour of the alternative: Misconfigured GCP resource (wrong region, missing IAM, wrong instance type).",
+    "adjusted_confidence_note": "Diagnosis survives cross-examination at 85%: multiple independent evidence items agree and cleared suspects are named. Confidence unchanged."
+  },
+  "blast_radius_simulation": {
+    "heals": [
+      "cloudrun:api-gateway: expected to recover after the approved fix and a re-run of the failed work",
+      "Rejected requests should succeed once quota headroom exists and backoff stops clients re-hitting the ceiling in sync."
+    ],
+    "recheck": [
+      "The next-tightest quota on the same service/region",
+      "Cost exposure from the higher ceiling",
+      "Retry storms from clients without jitter"
+    ],
+    "untouched": [
+      "Everything outside the proposal target (cloudrun:api-gateway) \u2014 the fix is deliberately scoped",
+      "Historical data before the incident window"
+    ],
+    "note": "Dry-run simulation derived from the blast radius and failure class. It predicts consequences for the human approver; the agent applies nothing (NOT APPLIED)."
+  },
+  "proof_chain": {
+    "algorithm": "sha256-hash-chain",
+    "links": 25,
+    "head": "5f99418f81990bed280a9cbe34112fc0816a3b86847a4fd41f930125043aa002",
+    "intact": true,
+    "records": [
+      {
+        "index": 0,
+        "event": "investigation_started",
+        "payload": {
+          "incident_id": "incident_002_gcp_degradation"
+        },
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "b14c4c891429f2af2008a009dd74f0606582c7557e517745fef77d4971e332a7"
+      },
+      {
+        "index": 1,
+        "event": "stage:observe:decision",
+        "payload": {
+          "detail": "Domain=gcp Severity=critical Playbook=gcp-degradation",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "b14c4c891429f2af2008a009dd74f0606582c7557e517745fef77d4971e332a7",
+        "hash": "d67c4ed747b4776eea1c9e579ba62ff1757626d808c0245f17be9d517b0dcd53"
+      },
+      {
+        "index": 2,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Correlating events across all sources",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "d67c4ed747b4776eea1c9e579ba62ff1757626d808c0245f17be9d517b0dcd53",
+        "hash": "490e0c3f5a4517765f6752a123e53de53dc07d49b83d7fc4ba65528847c62ec6"
+      },
+      {
+        "index": 3,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Reading alerts",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "490e0c3f5a4517765f6752a123e53de53dc07d49b83d7fc4ba65528847c62ec6",
+        "hash": "d76597cef25d90295e85fa9f4e8782e5bc1f4ebc7aff07db77e933accedb510c"
+      },
+      {
+        "index": 4,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Reading error/fatal logs",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "d76597cef25d90295e85fa9f4e8782e5bc1f4ebc7aff07db77e933accedb510c",
+        "hash": "2dc20a9f90313f6209916e5cf59c748b3d9c3e551214126cab5c4f51e665d428"
+      },
+      {
+        "index": 5,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Reading recent changes",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "2dc20a9f90313f6209916e5cf59c748b3d9c3e551214126cab5c4f51e665d428",
+        "hash": "bd4faef8eafce9e3db65e7c102351dec2f5d6a2921ad289356b39baecf982985"
+      },
+      {
+        "index": 6,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Reading pipeline execution history",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "bd4faef8eafce9e3db65e7c102351dec2f5d6a2921ad289356b39baecf982985",
+        "hash": "fde5447e0b904a4e686f55340596e83100d06b02d4760f1d3ad3376d3732d998"
+      },
+      {
+        "index": 7,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Searching past incidents for similar patterns",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "fde5447e0b904a4e686f55340596e83100d06b02d4760f1d3ad3376d3732d998",
+        "hash": "b95399379a1158bb2f4ece1371e9c4b6e9f046cde0194e918eb5aa7af462706b"
+      },
+      {
+        "index": 8,
+        "event": "stage:investigate:tool_call",
+        "payload": {
+          "detail": "Reading metrics",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "b95399379a1158bb2f4ece1371e9c4b6e9f046cde0194e918eb5aa7af462706b",
+        "hash": "9f6d8d5b41a131ed8768e727cc257bc32a3833e1edb0846875ab0290864a7b5e"
+      },
+      {
+        "index": 9,
+        "event": "stage:investigate:decision",
+        "payload": {
+          "detail": "2 confirmed, 0 rejected, 0 still open",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "9f6d8d5b41a131ed8768e727cc257bc32a3833e1edb0846875ab0290864a7b5e",
+        "hash": "07b61e8772e0b57ada8ce18335f3c4ec9c5c6af7f02b737ad32a807facd3c838"
+      },
+      {
+        "index": 10,
+        "event": "stage:investigate:decision",
+        "payload": {
+          "detail": "3 hypotheses, 10 evidence items",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "07b61e8772e0b57ada8ce18335f3c4ec9c5c6af7f02b737ad32a807facd3c838",
+        "hash": "a223292249d10e6b0a2631e31332c85a60eb365e5ccff4f80db9dbd7d8b0f449"
+      },
+      {
+        "index": 11,
+        "event": "stage:diagnose:decision",
+        "payload": {
+          "detail": "Root cause: GCP service quota or limit exceeded | confidence=0.85 | evidence=8 | missing=1",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "a223292249d10e6b0a2631e31332c85a60eb365e5ccff4f80db9dbd7d8b0f449",
+        "hash": "b5548d79cc63fd4957d854fedac5a0bf0a0aec69f304c5577b3da555ca7c95e8"
+      },
+      {
+        "index": 12,
+        "event": "stage:recommend:decision",
+        "payload": {
+          "detail": "Recommended infra_change on cloudrun:api-gateway | risks=3 | NOT_APPLIED",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "b5548d79cc63fd4957d854fedac5a0bf0a0aec69f304c5577b3da555ca7c95e8",
+        "hash": "cfe636f7f0907b768b1770f0710ab8826078be09374b36c71ce8408347f6bef8"
+      },
+      {
+        "index": 13,
+        "event": "stage:advise:decision",
+        "payload": {
+          "detail": "Advisor: Quotas should page you at 70%, not surprise you at 100%. | question=no | past_lesson=yes",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "cfe636f7f0907b768b1770f0710ab8826078be09374b36c71ce8408347f6bef8",
+        "hash": "c3fc7b69b0b3d3859c2ab2a51b2bde32533abbc6ff0948cc16d9cd7df0d9ebbd"
+      },
+      {
+        "index": 14,
+        "event": "stage:cross_examine:decision",
+        "payload": {
+          "detail": "Cross-examination verdict=survives | cleared_suspects=0 | pending_alternatives=1",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "c3fc7b69b0b3d3859c2ab2a51b2bde32533abbc6ff0948cc16d9cd7df0d9ebbd",
+        "hash": "c2f4a75b8a0c385790e017fbeea367ece351e9724aca36f8bf2e394e489ac2bf"
+      },
+      {
+        "index": 15,
+        "event": "stage:package:decision",
+        "payload": {
+          "detail": "Approval package built | domain=gcp | severity=critical | confidence=0.85 | status=pending | NOT APPLIED",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "c2f4a75b8a0c385790e017fbeea367ece351e9724aca36f8bf2e394e489ac2bf",
+        "hash": "56167b75ea7ca8d61c0423a30aa0959be0384d526a4ab7cb3a92efb4bf53a46e"
+      },
+      {
+        "index": 16,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "alert:gcp-cloudrun",
+          "summary": "[critical] Cloud Run service 'api-gateway' returning 503: QUOTA_EXCEEDED",
+          "timestamp": "2026-12-18T14:15:00"
+        },
+        "prev_hash": "56167b75ea7ca8d61c0423a30aa0959be0384d526a4ab7cb3a92efb4bf53a46e",
+        "hash": "ecc0e74e6da965f6537948664a1c17d5e18362965e8958a385f23d49958239a2"
+      },
+      {
+        "index": 17,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "log:data/incidents/incident_002_gcp_degradation/logs/service.log",
+          "summary": "[ERROR] 503 QUOTA_EXCEEDED: maximum concurrent instances reached",
+          "timestamp": "2026-12-18T14:15:00"
+        },
+        "prev_hash": "ecc0e74e6da965f6537948664a1c17d5e18362965e8958a385f23d49958239a2",
+        "hash": "f9facece2f1c1d2e87c577ac2208b8280b735f4145d09e40b6baffc672188b3d"
+      },
+      {
+        "index": 18,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "past_incident:pi101",
+          "summary": "[Cloud Run quota exhaustion during promo] Cause: Promo traffic exceeded default Cloud Run concurrency quota",
+          "timestamp": "2026-11-20T18:00:00Z"
+        },
+        "prev_hash": "f9facece2f1c1d2e87c577ac2208b8280b735f4145d09e40b6baffc672188b3d",
+        "hash": "e13db4e3717eb95af511f7743a233b79903ec6d8d211c9702f055e160c200a8b"
+      },
+      {
+        "index": 19,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "metric:cloudrun_quota_limit",
+          "summary": "cloudrun_quota_limit: 1 points, peak 1000 at 2026-12-18T14:14:00",
+          "timestamp": "2026-12-18T14:14:00"
+        },
+        "prev_hash": "e13db4e3717eb95af511f7743a233b79903ec6d8d211c9702f055e160c200a8b",
+        "hash": "1ba146959703fe219986d291685b2bb322eeb322ed86597e1bd6d71cf1b57419"
+      },
+      {
+        "index": 20,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "alert:gcp-monitoring",
+          "summary": "[high] Cloud Run concurrency at 98% of quota (1000/1000)",
+          "timestamp": "2026-12-18T14:14:00"
+        },
+        "prev_hash": "1ba146959703fe219986d291685b2bb322eeb322ed86597e1bd6d71cf1b57419",
+        "hash": "49c48423e9509f35c09dcd23b570c43224ed76c67fbe41f16bca9ce621595924"
+      },
+      {
+        "index": 21,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "log:data/incidents/incident_002_gcp_degradation/logs/service.log",
+          "summary": "[ERROR] Fetch failed: 503 from /api/orders (retry 3/3 exhausted)",
+          "timestamp": "2026-12-18T14:20:00"
+        },
+        "prev_hash": "49c48423e9509f35c09dcd23b570c43224ed76c67fbe41f16bca9ce621595924",
+        "hash": "f05b5e7e126984ea5d654f90e644d1bd6ed3c9658bdd11bd278bb52f78557b52"
+      },
+      {
+        "index": 22,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "alert:app",
+          "summary": "[high] Web app error rate spiked to 34% (threshold 5%)",
+          "timestamp": "2026-12-18T14:20:00"
+        },
+        "prev_hash": "f05b5e7e126984ea5d654f90e644d1bd6ed3c9658bdd11bd278bb52f78557b52",
+        "hash": "3c7ea1ed3a685beafb52e3c8159fd0d34cbd31e82ff9e1cafbca31892537eafa"
+      },
+      {
+        "index": 23,
+        "event": "evidence_cited",
+        "payload": {
+          "source": "change:ch101",
+          "summary": "[infra] Increased traffic: Black Friday campaign started, 4x expected load",
+          "timestamp": "2026-12-18T13:00:00"
+        },
+        "prev_hash": "3c7ea1ed3a685beafb52e3c8159fd0d34cbd31e82ff9e1cafbca31892537eafa",
+        "hash": "b8dc33bde1abcd3e79b7ae04e87f4500315bceae10e19c8ef25bab68de36f68f"
+      },
+      {
+        "index": 24,
+        "event": "human_approval_gate",
+        "payload": {
+          "agent_applied_changes": false,
+          "status": "pending"
+        },
+        "prev_hash": "b8dc33bde1abcd3e79b7ae04e87f4500315bceae10e19c8ef25bab68de36f68f",
+        "hash": "5f99418f81990bed280a9cbe34112fc0816a3b86847a4fd41f930125043aa002"
+      }
+    ],
+    "note": "Recompute each record hash from index+event+prev_hash+payload to verify. Any edit, deletion or reorder breaks the chain."
+  },
+  "history": {
+    "fingerprint": "61504e9ad395c5cb",
+    "root_cause_class": "quota_exceeded",
+    "seen_before_count": 0,
+    "seen_before": false,
+    "message": "First occurrence of this failure fingerprint in recorded history.",
+    "previous_incidents": []
+  },
+  "approval_status": "pending",
+  "created_at": "2026-12-28T16:14:52.077631+00:00",
+  "human_approval_gate": {
+    "status": "pending",
+    "agent_applied_changes": false,
+    "note": "Read-only investigation. No change has been applied. A human must approve, reject, or request more investigation."
+  },
+  "reasoning_trace": {
+    "incident_id": "incident_002_gcp_degradation",
+    "duration_seconds": 0.03,
+    "total_tool_calls": 7,
+    "total_llm_calls": 0,
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "steps": [
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "observe",
+        "action": "decision",
+        "detail": "Domain=gcp Severity=critical Playbook=gcp-degradation",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Correlating events across all sources",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Reading alerts",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Reading error/fatal logs",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Reading recent changes",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Reading pipeline execution history",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Searching past incidents for similar patterns",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "investigate",
+        "action": "tool_call",
+        "detail": "Reading metrics",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "investigate",
+        "action": "decision",
+        "detail": "2 confirmed, 0 rejected, 0 still open",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "investigate",
+        "action": "decision",
+        "detail": "3 hypotheses, 10 evidence items",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "diagnose",
+        "action": "decision",
+        "detail": "Root cause: GCP service quota or limit exceeded | confidence=0.85 | evidence=8 | missing=1",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "recommend",
+        "action": "decision",
+        "detail": "Recommended infra_change on cloudrun:api-gateway | risks=3 | NOT_APPLIED",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "advise",
+        "action": "decision",
+        "detail": "Advisor: Quotas should page you at 70%, not surprise you at 100%. | question=no | past_lesson=yes",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "cross_examine",
+        "action": "decision",
+        "detail": "Cross-examination verdict=survives | cleared_suspects=0 | pending_alternatives=1",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "package",
+        "action": "decision",
+        "detail": "Approval package built | domain=gcp | severity=critical | confidence=0.85 | status=pending | NOT APPLIED",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "incident_id": "incident_004_false_alarm",
+  "incident_summary": "1 alerts, 0 error logs, 0 failed pipelines",
+  "domain": "pipeline",
+  "severity": "high",
+  "first_affected_component": "api:orders",
+  "false_alarm": true,
+  "hypotheses": [],
+  "timeline": [],
+  "blast_radius": [],
+  "root_cause": null,
+  "recommendation": null,
+  "advice": {
+    "headline": "A false alarm is free information \u2014 tune the alert, don't ignore it.",
+    "prevent_next_time": [
+      "Raise the alert threshold or require two corroborating signals before paging a human.",
+      "Record why this was a false alarm so the next on-call does not re-investigate from zero.",
+      "Check whether the noisy signal correlates with deploys or batch windows and scope the alert accordingly."
+    ],
+    "early_warning": "Corroboration (errors + failed runs) distinguishes real incidents from noise before paging.",
+    "do_now": "Close the alert with the false-alarm reason attached and adjust the alert rule.",
+    "dont_do": "Do not mute the alert entirely \u2014 the next signal from it may be real.",
+    "if_ignored": "Alert fatigue grows, and a real incident gets ignored like the false ones.",
+    "question_for_human": "",
+    "lesson_from_past": "",
+    "notify": "",
+    "tldr_30s": "30-second version: the alert on api:orders was a false alarm. No data is broken, nobody needs to wake up. Tune the alert so it does not page for noise again.",
+    "business_impact": "No business impact confirmed \u2014 this was alert noise, not a data failure.",
+    "what_would_prove_me_wrong": "If failed pipeline runs or error logs appear for the same window, this false-alarm verdict is wrong and it must be re-investigated.",
+    "recovery_checklist": [
+      "Close the alert with the false-alarm reason attached.",
+      "Adjust the alert rule: higher threshold or two corroborating signals.",
+      "Tell the team channel it was noise, so nobody re-investigates."
+    ],
+    "handover_note": "Handover: false alarm on api:orders, no root cause claimed, alert tuning advised. Nothing applied by the agent."
+  },
+  "cross_examination": {
+    "verdict": "survives",
+    "attack": "Devil's advocate: a single low alert can be the first symptom of a real degradation that simply has not corroborated yet \u2014 calling it a false alarm could dismiss the earliest warning.",
+    "strongest_counter_evidence": "The alert itself: Latency p99 briefly spiked to 1200ms (threshold 1000ms) for 12s",
+    "cleared_suspects": [],
+    "flip_condition": "Any failed pipeline run, ERROR/FATAL log, or a second corroborating alert in the same window flips this from false alarm to real incident.",
+    "adjusted_confidence_note": "False-alarm verdict stands on absence of corroboration, not on proof of health \u2014 keep watching the signal."
+  },
+  "blast_radius_simulation": {
+    "heals": [],
+    "recheck": [
+      "The alerting signal over the next window \u2014 a false alarm verdict is only as good as continued silence"
+    ],
+    "untouched": [
+      "api:orders"
+    ],
+    "note": "No fix proposed (false alarm), so nothing is simulated as healing. Simulation only \u2014 not applied."
+  },
+  "proof_chain": {
+    "algorithm": "sha256-hash-chain",
+    "links": 6,
+    "head": "29827bd54931bc31cb69085a8fce81489dae0bea726bb717ac02094ed9e06827",
+    "intact": true,
+    "records": [
+      {
+        "index": 0,
+        "event": "investigation_started",
+        "payload": {
+          "incident_id": "incident_004_false_alarm"
+        },
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "cfb9ceacd71a0210bf0d2c823e2590f2ac4814b7ee00415cfc7b26cba97bc361"
+      },
+      {
+        "index": 1,
+        "event": "stage:observe:decision",
+        "payload": {
+          "detail": "Domain=pipeline Severity=high Playbook=pipeline-failure",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "cfb9ceacd71a0210bf0d2c823e2590f2ac4814b7ee00415cfc7b26cba97bc361",
+        "hash": "fddb93a5e1abe120980794a5835b16278e993f8d70f29fc7abd42aa0d1944b0e"
+      },
+      {
+        "index": 2,
+        "event": "stage:advise:decision",
+        "payload": {
+          "detail": "Advisor: A false alarm is free information \u2014 tune the alert, don't ignore it. | question=no | past_lesson=no",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "fddb93a5e1abe120980794a5835b16278e993f8d70f29fc7abd42aa0d1944b0e",
+        "hash": "b59b99362f754468925dc5e67e901286d2d9321e26fd80846e8305f318f53123"
+      },
+      {
+        "index": 3,
+        "event": "stage:cross_examine:decision",
+        "payload": {
+          "detail": "False-alarm verdict cross-examined: survives, flip condition recorded",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "b59b99362f754468925dc5e67e901286d2d9321e26fd80846e8305f318f53123",
+        "hash": "75eb4b241666d652fbaa149ded5016e0fd06fd1f9ea799ec1a570c127cd5c1ce"
+      },
+      {
+        "index": 4,
+        "event": "stage:package:decision",
+        "payload": {
+          "detail": "False alarm: Single low-severity alert with no corroborating errors or failed runs. | domain=pipeline | severity=high | status=pending",
+          "evidence": null,
+          "tool": null
+        },
+        "prev_hash": "75eb4b241666d652fbaa149ded5016e0fd06fd1f9ea799ec1a570c127cd5c1ce",
+        "hash": "698ae22a4d1d6a45b04dcdab4cca40c78f824837497688db9973b0b1bd438ccd"
+      },
+      {
+        "index": 5,
+        "event": "human_approval_gate",
+        "payload": {
+          "agent_applied_changes": false,
+          "status": "pending"
+        },
+        "prev_hash": "698ae22a4d1d6a45b04dcdab4cca40c78f824837497688db9973b0b1bd438ccd",
+        "hash": "29827bd54931bc31cb69085a8fce81489dae0bea726bb717ac02094ed9e06827"
+      }
+    ],
+    "note": "Recompute each record hash from index+event+prev_hash+payload to verify. Any edit, deletion or reorder breaks the chain."
+  },
+  "history": {
+    "fingerprint": "67dd03ee27c72f9e",
+    "root_cause_class": "false_alarm",
+    "seen_before_count": 0,
+    "seen_before": false,
+    "message": "First occurrence of this failure fingerprint in recorded history.",
+    "previous_incidents": []
+  },
+  "approval_status": "pending",
+  "created_at": "2026-12-28T16:14:52.605913+00:00",
+  "human_approval_gate": {
+    "status": "pending",
+    "agent_applied_changes": false,
+    "note": "Read-only investigation. No change has been applied. A human must approve, reject, or request more investigation."
+  },
+  "reasoning_trace": {
+    "incident_id": "incident_004_false_alarm",
+    "duration_seconds": 0.03,
+    "total_tool_calls": 0,
+    "total_llm_calls": 0,
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "steps": [
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "observe",
+        "action": "decision",
+        "detail": "Domain=pipeline Severity=high Playbook=pipeline-failure",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "advise",
+        "action": "decision",
+        "detail": "Advisor: A false alarm is free information \u2014 tune the alert, don't ignore it. | question=no | past_lesson=no",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "cross_examine",
+        "action": "decision",
+        "detail": "False-alarm verdict cross-examined: survives, flip condition recorded",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      },
+      {
+        "ts": "2026-12-28T16:14:52Z",
+        "stage": "package",
+        "action": "decision",
+        "detail": "False alarm: Single low-severity alert with no corroborating errors or failed runs. | domain=pipeline | severity=high | status=pending",
+        "tool": null,
+        "args": null,
+        "evidence": null
+      }
+    ]
+  }
+}

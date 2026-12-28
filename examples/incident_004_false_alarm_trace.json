@@ -1,0 +1,46 @@
+{
+  "incident_id": "incident_004_false_alarm",
+  "duration_seconds": 0.03,
+  "total_tool_calls": 0,
+  "total_llm_calls": 0,
+  "total_tokens_in": 0,
+  "total_tokens_out": 0,
+  "steps": [
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "observe",
+      "action": "decision",
+      "detail": "Domain=pipeline Severity=high Playbook=pipeline-failure",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "advise",
+      "action": "decision",
+      "detail": "Advisor: A false alarm is free information \u2014 tune the alert, don't ignore it. | question=no | past_lesson=no",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "cross_examine",
+      "action": "decision",
+      "detail": "False-alarm verdict cross-examined: survives, flip condition recorded",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "package",
+      "action": "decision",
+      "detail": "False alarm: Single low-severity alert with no corroborating errors or failed runs. | domain=pipeline | severity=high | status=pending",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    }
+  ]
+}

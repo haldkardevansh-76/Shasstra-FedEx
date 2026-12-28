@@ -91,6 +91,8 @@ class TestGuardrails(unittest.TestCase):
     def test_secrets_are_masked(self):
         masked = mask_secrets("api_key=abcd1234efgh5678 token: hunter2hunter2")
         self.assertNotIn("abcd1234efgh5678", masked)
+        self.assertNotIn("shortsecret1", mask_secrets("API_KEY=" + "sk-" + "shortsecret1"))
+        self.assertNotIn("person@example.com", mask_secrets("mail person@example.com failed"))
 
 
 class TestAdvisor(unittest.TestCase):

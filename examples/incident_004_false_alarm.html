@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shasstra FedEx — incident_004_false_alarm</title>
+<style>
+  :root { color-scheme: light; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0;
+         background: #faf6ef; color: #1c1917; line-height: 1.55; }
+  main { max-width: 880px; margin: 0 auto; padding: 40px 24px 72px; }
+  .kicker { letter-spacing: .14em; text-transform: uppercase; font-size: 12px; color: #b45309; font-weight: 700; }
+  h1 { font-size: clamp(26px, 4.5vw, 40px); line-height: 1.15; margin: 10px 0 12px; }
+  h2 { font-size: 20px; margin: 40px 0 10px; border-top: 1px solid #e7ddd0; padding-top: 24px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  .gate { background: #1c1917; color: #faf6ef; border-radius: 12px; padding: 16px 20px; margin: 24px 0; }
+  .gate strong { color: #fbbf24; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; color: #57534e; font-size: 14px; }
+  .bar { height: 10px; background: #e7ddd0; border-radius: 99px; overflow: hidden; max-width: 420px; }
+  .bar > div { height: 100%; background: #d97706; width: 0%; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e7ddd0; vertical-align: top; }
+  .badge { padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #e7ddd0; }
+  .badge.confirmed { background: #bbf7d0; } .badge.rejected { background: #fecaca; }
+  .badge.pending { background: #fde68a; }
+  .muted { color: #78716c; } code, pre { background: #f1e9db; border-radius: 6px; }
+  code { padding: 1px 6px; } pre { padding: 14px; overflow-x: auto; white-space: pre-wrap; }
+  footer { margin-top: 48px; color: #78716c; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">Shasstra FedEx · Read-only incident investigation</p>
+  <h1>False alarm — no incident confirmed</h1>
+  <p>The signal had no corroborating errors or failed runs. No root cause is claimed.</p>
+  <div class="meta">
+    <span>Incident: <strong>incident_004_false_alarm</strong></span>
+    <span>Domain: <strong>pipeline</strong></span>
+    <span>Severity: <strong>high</strong></span>
+    <span>First affected: <strong>api:orders</strong></span>
+  </div>
+
+  <div class="gate">
+    <strong>Human approval gate — pending.</strong>
+    This agent investigated read-only and applied no changes.
+    A human must approve, reject, or request more investigation.
+  </div>
+
+  <section>
+    <h2>What was observed</h2>
+    <p>1 alerts, 0 error logs, 0 failed pipelines</p>
+    <h3>Blast radius</h3><p class="muted">No downstream components identified.</p>
+  </section>
+
+  <section>
+    <h2>Root cause &amp; confidence</h2>
+    <p><strong>0% confidence</strong></p>
+    <div class="bar" role="img" aria-label="Confidence 0 percent"><div></div></div>
+    <h3>Causal chain</h3><p class="muted">No causal chain — false alarm or insufficient evidence.</p>
+    <h3>Supporting evidence (cited)</h3><p class="muted">No evidence cited.</p>
+    <h3>Missing evidence — what would raise confidence</h3><p class="muted">None recorded.</p>
+  </section>
+
+  <section>
+    <h2>Hypotheses tested</h2>
+    <table>
+      <thead><tr><th>Hypothesis</th><th>Status</th><th>Confidence</th><th>Evidence for</th></tr></thead>
+      <tbody><tr><td colspan="4" class="muted">No hypotheses — false alarm path.</td></tr></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Timeline</h2>
+    <p class="muted">No timeline events correlated.</p>
+  </section>
+
+  
+
+  
+        <section>
+          <h2>Blast-radius simulation (dry-run, not applied)</h2>
+          <h3>Expected to heal after approved fix</h3><p class="muted">Nothing — no fix proposed.</p>
+          <h3>Must recheck afterwards</h3><ul><li>The alerting signal over the next window — a false alarm verdict is only as good as continued silence</li></ul>
+          <h3>Deliberately untouched</h3><ul><li>api:orders</li></ul>
+          <p class="muted">No fix proposed (false alarm), so nothing is simulated as healing. Simulation only — not applied.</p>
+        </section>
+
+  
+        <section>
+          <h2>Cross-examination — agent vs its own diagnosis</h2>
+          <p><strong>Verdict: survives</strong></p>
+          <p>Devil&#x27;s advocate: a single low alert can be the first symptom of a real degradation that simply has not corroborated yet — calling it a false alarm could dismiss the earliest warning.</p>
+          <h3>Strongest counter-evidence</h3><p>The alert itself: Latency p99 briefly spiked to 1200ms (threshold 1000ms) for 12s</p>
+          <h3>Cleared suspects</h3><p class="muted">No suspect needed clearing.</p>
+          <h3>What would flip this verdict</h3><p>Any failed pipeline run, ERROR/FATAL log, or a second corroborating alert in the same window flips this from false alarm to real incident.</p>
+          <p class="muted">False-alarm verdict stands on absence of corroboration, not on proof of health — keep watching the signal.</p>
+        </section>
+
+  
+        <section>
+          <h2>Advisor — beyond the diagnosis</h2>
+          <p><strong>A false alarm is free information — tune the alert, don&#x27;t ignore it.</strong></p>
+          <h3>Prevent this next time</h3><ul><li>Raise the alert threshold or require two corroborating signals before paging a human.</li><li>Record why this was a false alarm so the next on-call does not re-investigate from zero.</li><li>Check whether the noisy signal correlates with deploys or batch windows and scope the alert accordingly.</li></ul>
+          <h3>Early warning that would have caught it sooner</h3><p>Corroboration (errors + failed runs) distinguishes real incidents from noise before paging.</p>
+          <h3>Do now</h3><p>Close the alert with the false-alarm reason attached and adjust the alert rule.</p>
+          <h3>Don't do this</h3><p>Do not mute the alert entirely — the next signal from it may be real.</p>
+          <h3>If ignored</h3><p>Alert fatigue grows, and a real incident gets ignored like the false ones.</p>
+          <h3>30-second TL;DR (for managers / next shift)</h3><p>30-second version: the alert on api:orders was a false alarm. No data is broken, nobody needs to wake up. Tune the alert so it does not page for noise again.</p>
+          <h3>Business impact, in plain words</h3><p>No business impact confirmed — this was alert noise, not a data failure.</p>
+          <h3>What would prove this diagnosis wrong</h3><p>If failed pipeline runs or error logs appear for the same window, this false-alarm verdict is wrong and it must be re-investigated.</p>
+          <h3>Recovery checklist</h3><ul><li>Close the alert with the false-alarm reason attached.</li><li>Adjust the alert rule: higher threshold or two corroborating signals.</li><li>Tell the team channel it was noise, so nobody re-investigates.</li></ul>
+          <h3>Shift handover note</h3><p>Handover: false alarm on api:orders, no root cause claimed, alert tuning advised. Nothing applied by the agent.</p>
+          
+        </section>
+
+  
+        <section>
+          <h2>Tamper-evident proof chain</h2>
+          <p><strong>6 links · intact: True</strong></p>
+          <p>Head hash: <code>29827bd54931bc31cb69085a8fce8148…</code></p>
+          <p class="muted">Recompute each record hash from index+event+prev_hash+payload to verify. Any edit, deletion or reorder breaks the chain. Read-only is provable,
+          not just promised.</p>
+        </section>
+
+  
+        <section>
+          <h2>Incident fingerprint &amp; history</h2>
+          <p>Fingerprint <code>67dd03ee27c72f9e</code> ·
+          class false_alarm ·
+          seen before: 0 time(s)</p>
+          <p>First occurrence of this failure fingerprint in recorded history.</p>
+        </section>
+
+  <section>
+    <h2>Reasoning trace</h2>
+    <table>
+      <thead><tr><th>Stage</th><th>Action</th><th>Detail</th></tr></thead>
+      <tbody><tr><td>observe</td><td>decision</td><td>Domain=pipeline Severity=high Playbook=pipeline-failure</td></tr><tr><td>advise</td><td>decision</td><td>Advisor: A false alarm is free information — tune the alert, don&#x27;t ignore it. | question=no | past_lesson=no</td></tr><tr><td>cross_examine</td><td>decision</td><td>False-alarm verdict cross-examined: survives, flip condition recorded</td></tr><tr><td>package</td><td>decision</td><td>False alarm: Single low-severity alert with no corroborating errors or failed runs. | domain=pipeline | severity=high | status=pending</td></tr></tbody>
+    </table>
+  </section>
+
+  <footer>Generated by Shasstra FedEx. Read-only tools only; secrets masked in this report.
+  Approval status: pending.</footer>
+</main>
+</body>
+</html>

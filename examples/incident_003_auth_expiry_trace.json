@@ -1,0 +1,145 @@
+{
+  "incident_id": "incident_003_auth_expiry",
+  "duration_seconds": 0.03,
+  "total_tool_calls": 7,
+  "total_llm_calls": 0,
+  "total_tokens_in": 0,
+  "total_tokens_out": 0,
+  "steps": [
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "observe",
+      "action": "decision",
+      "detail": "Domain=auth Severity=critical Playbook=auth-permission",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Correlating events across all sources",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Reading alerts",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Reading error/fatal logs",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Reading recent changes",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Reading pipeline execution history",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Searching past incidents for similar patterns",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Reading metrics",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "decision",
+      "detail": "1 confirmed, 0 rejected, 0 still open",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "decision",
+      "detail": "3 hypotheses, 7 evidence items",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "diagnose",
+      "action": "decision",
+      "detail": "Root cause: Service account or API credential expired | confidence=0.64 | evidence=7 | missing=3",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "recommend",
+      "action": "decision",
+      "detail": "Recommended infra_change on infra/iam/service-accounts/etl-runner.json | risks=4 | NOT_APPLIED",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "advise",
+      "action": "decision",
+      "detail": "Advisor: Credentials expire on a calendar \u2014 put them on yours. | question=yes | past_lesson=no",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "cross_examine",
+      "action": "decision",
+      "detail": "Cross-examination verdict=survives_weakened | cleared_suspects=0 | pending_alternatives=2",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "package",
+      "action": "decision",
+      "detail": "Approval package built | domain=auth | severity=critical | confidence=0.64 | status=pending | NOT APPLIED",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    }
+  ]
+}

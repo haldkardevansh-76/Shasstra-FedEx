@@ -1,0 +1,145 @@
+{
+  "incident_id": "incident_002_gcp_degradation",
+  "duration_seconds": 0.03,
+  "total_tool_calls": 7,
+  "total_llm_calls": 0,
+  "total_tokens_in": 0,
+  "total_tokens_out": 0,
+  "steps": [
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "observe",
+      "action": "decision",
+      "detail": "Domain=gcp Severity=critical Playbook=gcp-degradation",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Correlating events across all sources",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Reading alerts",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Reading error/fatal logs",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Reading recent changes",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Reading pipeline execution history",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Searching past incidents for similar patterns",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "tool_call",
+      "detail": "Reading metrics",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "decision",
+      "detail": "2 confirmed, 0 rejected, 0 still open",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "investigate",
+      "action": "decision",
+      "detail": "3 hypotheses, 10 evidence items",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "diagnose",
+      "action": "decision",
+      "detail": "Root cause: GCP service quota or limit exceeded | confidence=0.85 | evidence=8 | missing=1",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "recommend",
+      "action": "decision",
+      "detail": "Recommended infra_change on cloudrun:api-gateway | risks=3 | NOT_APPLIED",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "advise",
+      "action": "decision",
+      "detail": "Advisor: Quotas should page you at 70%, not surprise you at 100%. | question=no | past_lesson=yes",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "cross_examine",
+      "action": "decision",
+      "detail": "Cross-examination verdict=survives | cleared_suspects=0 | pending_alternatives=1",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    },
+    {
+      "ts": "2026-12-28T16:14:52Z",
+      "stage": "package",
+      "action": "decision",
+      "detail": "Approval package built | domain=gcp | severity=critical | confidence=0.85 | status=pending | NOT APPLIED",
+      "tool": null,
+      "args": null,
+      "evidence": null
+    }
+  ]
+}

@@ -77,13 +77,13 @@ class InjectionGuard:
 # ── Secret / PII Masking ──────────────────────────────────────────────
 
 _SECRET_PATTERNS = [
-    (re.compile(r"(?i)(api[_-]?key|apikey)\s*[=:]\s*['\"]?([a-zA-Z0-9_\-]{16,})['\"]?"), "API_KEY"),
+    (re.compile(r"(?i)(api[_-]?key|apikey|access[_-]?key|private[_-]?key|credential|auth)\s*[=:]\s*['\"]?([a-zA-Z0-9_\-\.]{8,})['\"]?"), "API_KEY"),
     (re.compile(r"(?i)(secret|token|password|passwd)\s*[=:]\s*['\"]?([a-zA-Z0-9_\-]{8,})['\"]?"), "SECRET"),
-    (re.compile(r"sk-[a-zA-Z0-9]{20,}"), "OPENAI_KEY"),
+    (re.compile(r"sk-[a-zA-Z0-9_\-]{10,}"), "OPENAI_KEY"),
     (re.compile(r"AKIA[A-Z0-9]{16}"), "AWS_KEY"),
     (re.compile(r"Bearer\s+[a-zA-Z0-9_\-]{20,}"), "BEARER_TOKEN"),
     (re.compile(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b"), "IP_ADDRESS"),
-    (re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z]{2,}\b"), "EMAIL"),
+    (re.compile(r"(?i)\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z]{2,}\b"), "EMAIL"),
     (re.compile(r"(?i)Bearer\s+[^\s]+"), "AUTH_HEADER"),
     (re.compile(r"ghp_[a-zA-Z0-9]{36}"), "GITHUB_TOKEN"),
     (re.compile(r"sk-ant-[a-zA-Z0-9_\-]{20,}"), "ANTHROPIC_KEY"),

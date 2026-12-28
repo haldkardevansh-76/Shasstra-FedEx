@@ -26,6 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from src.agent.chaos import FAULTS, generate_bundle
+from src.guardrails.readonly import mask_secrets
 from src.agent.intake import MAX_CHARS, parse_payload, write_bundle
 from src.run import run as run_pipeline
 
@@ -207,7 +208,7 @@ def page(body: str) -> bytes:
 
 
 def _e(value: object) -> str:
-    return html.escape(str(value if value is not None else ""))
+    return html.escape(mask_secrets(str(value if value is not None else "")))
 
 
 def _list(items, empty: str = "None recorded.") -> str:
@@ -356,7 +357,7 @@ def home() -> bytes:
       investigates automatically, returns JSON with the human gate pending.
       Also accepts <code>{{"fault": "schema_rename"}}</code> or
       <code>{{"incident": "incident_001_pipeline_schema_change"}}</code>.</p>
-      <pre>curl -X POST http://localhost:8000/webhook \
+      <pre>curl -X POST https://shasstra-fedex.onrender.com/webhook \
   -H 'Content-Type: application/json' \
   -d '{{"alert": {{"message": "Pipeline orders_daily failed: schema mismatch on column customer_email", "severity": "critical", "source": "monitoring", "resource": "pipeline:orders_daily"}}, "logs": ["2026-12-29T10:08:00 ERROR dataproc [orders_daily] column customer_email not found in source schema"], "changes": [{{"type": "schema", "description": "Migration renamed customer_email to user_email", "timestamp": "2026-12-29T10:05:00"}}]}}'</pre>
       <p class="muted">Health check: <code>GET /health</code></p></div></div>
